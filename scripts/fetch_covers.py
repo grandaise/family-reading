@@ -1,7 +1,8 @@
 """책 표지 이미지 주소를 찾아 data/covers.json 에 저장한다. (GitHub Actions에서 실행)
 - 이슈 본문에 '### 표지' 항목으로 이미지 주소를 적으면 그 주소를 우선 사용한다.
-- 없으면 Google Books에서 제목+저자로 찾는다. 이미 찾은 책은 다시 찾지 않는다.
-실행: GITHUB_TOKEN=... python3 scripts/fetch_covers.py OWNER/REPO
+- 없으면 카카오 책 검색(KAKAO_REST_KEY 가 있을 때) → Google Books 순서로 제목+저자로 찾는다.
+- 이미 찾은 책은 다시 찾지 않는다.
+실행: GITHUB_TOKEN=... KAKAO_REST_KEY=... python3 scripts/fetch_covers.py OWNER/REPO
 """
 import json, os, re, sys, time, urllib.parse, urllib.request
 
@@ -9,6 +10,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "data", "covers.json")
 repo = sys.argv[1]
 token = os.environ.get("GITHUB_TOKEN", "")
+kakao_key = os.environ.get("KAKAO_REST_KEY", "").strip()
 
 def get(url, headers=None):
     req = urllib.request.Request(url, headers={"User-Agent": "family-reading-covers", **(headers or {})})
@@ -27,6 +29,29 @@ def field(body, name):
 
 def clean(title):
     return re.sub(r"\s*\([^)]*\)\s*", " ", title).strip()
+
+def kakao(title, author):
+    if not kakao_key:
+        return None
+    t = clean(title)
+    for q in ([f"{t} {author}"] if author and author != "작자 미상" else []) + [t]:
+        params = {"query": q, "size": 10}
+        if q == t: params["target"] = "title"
+        url = "https://dapi.kakao.com/v3/search/book?" + urllib.parse.urlencode(params)
+        try:
+            data = get(url, {"Authorization": f"KakaoAK {kakao_key}"})
+        except Exception as e:
+            print("  kakao", e, flush=True); return "ERR"
+        for d in data.get("documents", []):
+            if not d.get("thumbnail") or t.replace(" ", "")[:4] not in d.get("title", "").replace(" ", ""):
+                continue
+            isbn = (d.get("isbn") or "").split()[-1] if d.get("isbn") else ""
+            img = d["thumbnail"]
+            m = re.search(r"fname=([^&]+)", img)  # 더 큰 원본 이미지 주소
+            if m: img = urllib.parse.unquote(m.group(1))
+            return {"cover": img.replace("http://", "https://"), "isbn": isbn, "source": "kakao"}
+        time.sleep(0.3)
+    return None
 
 def google(title, author):
     qs = [f'intitle:{clean(title)} inauthor:{author.split()[-1] if author else ""}'.strip(), f"intitle:{clean(title)}"]
@@ -66,9 +91,12 @@ for i in issues:
     prev = covers.get(key)
     if manual.startswith("https://"):
         covers[key] = {"title": title, "cover": manual, "isbn": "", "source": "manual"}; continue
-    if prev and prev.get("title") == title and (prev.get("cover") or prev.get("tries", 0) >= 3):
+    if prev and prev.get("title") == title and (prev.get("cover") or (prev.get("tries", 0) >= 3 and not kakao_key)):
         continue
-    hit = google(title, field(i["body"], "저자"))
+    author = field(i["body"], "저자")
+    hit = kakao(title, author)
+    if hit is None:
+        hit = google(title, author)
     if hit == "ERR":
         print(key, title, "-> 요청 실패, 다음에 다시 시도", flush=True); errors += 1
         if errors >= 5: break
