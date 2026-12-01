@@ -1,0 +1,1510 @@
+[
+ {
+  "id": "b001",
+  "title": "운수 좋은 날 (현진건 단편선)",
+  "author": "현진건",
+  "categories": [
+   "교과서"
+  ],
+  "field": "한국문학",
+  "pages": 250,
+  "size": "보통",
+  "level": 1,
+  "levelName": "쉬움",
+  "weeks": 2
+ },
+ {
+  "id": "b002",
+  "title": "동백꽃·봄봄 (김유정 단편선)",
+  "author": "김유정",
+  "categories": [
+   "교과서"
+  ],
+  "field": "한국문학",
+  "pages": 250,
+  "size": "보통",
+  "level": 1,
+  "levelName": "쉬움",
+  "weeks": 2
+ },
+ {
+  "id": "b003",
+  "title": "메밀꽃 필 무렵 (이효석 단편선)",
+  "author": "이효석",
+  "categories": [
+   "교과서"
+  ],
+  "field": "한국문학",
+  "pages": 250,
+  "size": "보통",
+  "level": 1,
+  "levelName": "쉬움",
+  "weeks": 2
+ },
+ {
+  "id": "b004",
+  "title": "우리들의 일그러진 영웅",
+  "author": "이문열",
+  "categories": [
+   "교과서"
+  ],
+  "field": "한국문학",
+  "pages": 200,
+  "size": "얇음",
+  "level": 1,
+  "levelName": "쉬움",
+  "weeks": 2
+ },
+ {
+  "id": "b005",
+  "title": "완득이",
+  "author": "김려령",
+  "categories": [
+   "교과서"
+  ],
+  "field": "한국문학",
+  "pages": 240,
+  "size": "보통",
+  "level": 1,
+  "levelName": "쉬움",
+  "weeks": 2
+ },
+ {
+  "id": "b006",
+  "title": "아몬드",
+  "author": "손원평",
+  "categories": [
+   "교과서"
+  ],
+  "field": "한국문학",
+  "pages": 260,
+  "size": "보통",
+  "level": 1,
+  "levelName": "쉬움",
+  "weeks": 2
+ },
+ {
+  "id": "b007",
+  "title": "그 많던 싱아는 누가 다 먹었을까",
+  "author": "박완서",
+  "categories": [
+   "교과서"
+  ],
+  "field": "한국문학",
+  "pages": 300,
+  "size": "보통",
+  "level": 1,
+  "levelName": "쉬움",
+  "weeks": 2
+ },
+ {
+  "id": "b008",
+  "title": "소설가 구보씨의 일일",
+  "author": "박태원",
+  "categories": [
+   "교과서"
+  ],
+  "field": "한국문학",
+  "pages": 250,
+  "size": "보통",
+  "level": 2,
+  "levelName": "보통",
+  "weeks": 2
+ },
+ {
+  "id": "b009",
+  "title": "천변풍경",
+  "author": "박태원",
+  "categories": [
+   "교과서"
+  ],
+  "field": "한국문학",
+  "pages": 400,
+  "size": "보통",
+  "level": 2,
+  "levelName": "보통",
+  "weeks": 2
+ },
+ {
+  "id": "b010",
+  "title": "꺼삐딴 리 (전광용 단편선)",
+  "author": "전광용",
+  "categories": [
+   "교과서"
+  ],
+  "field": "한국문학",
+  "pages": 250,
+  "size": "보통",
+  "level": 2,
+  "levelName": "보통",
+  "weeks": 2
+ },
+ {
+  "id": "b011",
+  "title": "무진기행 (김승옥 단편선)",
+  "author": "김승옥",
+  "categories": [
+   "교과서"
+  ],
+  "field": "한국문학",
+  "pages": 350,
+  "size": "보통",
+  "level": 2,
+  "levelName": "보통",
+  "weeks": 2
+ },
+ {
+  "id": "b012",
+  "title": "장마 (윤흥길 중단편선)",
+  "author": "윤흥길",
+  "categories": [
+   "교과서"
+  ],
+  "field": "한국문학",
+  "pages": 300,
+  "size": "보통",
+  "level": 2,
+  "levelName": "보통",
+  "weeks": 2
+ },
+ {
+  "id": "b013",
+  "title": "난장이가 쏘아올린 작은 공",
+  "author": "조세희",
+  "categories": [
+   "교과서",
+   "대학"
+  ],
+  "field": "한국문학",
+  "pages": 340,
+  "size": "보통",
+  "level": 2,
+  "levelName": "보통",
+  "weeks": 2
+ },
+ {
+  "id": "b014",
+  "title": "원미동 사람들",
+  "author": "양귀자",
+  "categories": [
+   "교과서"
+  ],
+  "field": "한국문학",
+  "pages": 340,
+  "size": "보통",
+  "level": 2,
+  "levelName": "보통",
+  "weeks": 2
+ },
+ {
+  "id": "b015",
+  "title": "태평천하",
+  "author": "채만식",
+  "categories": [
+   "교과서"
+  ],
+  "field": "한국문학",
+  "pages": 300,
+  "size": "보통",
+  "level": 3,
+  "levelName": "도전",
+  "weeks": 3
+ },
+ {
+  "id": "b016",
+  "title": "탁류",
+  "author": "채만식",
+  "categories": [
+   "교과서"
+  ],
+  "field": "한국문학",
+  "pages": 450,
+  "size": "두꺼움",
+  "level": 3,
+  "levelName": "도전",
+  "weeks": 3
+ },
+ {
+  "id": "b017",
+  "title": "광장",
+  "author": "최인훈",
+  "categories": [
+   "교과서",
+   "대학"
+  ],
+  "field": "한국문학",
+  "pages": 250,
+  "size": "보통",
+  "level": 3,
+  "levelName": "도전",
+  "weeks": 3
+ },
+ {
+  "id": "b018",
+  "title": "무정",
+  "author": "이광수",
+  "categories": [
+   "교과서"
+  ],
+  "field": "한국문학",
+  "pages": 400,
+  "size": "보통",
+  "level": 3,
+  "levelName": "도전",
+  "weeks": 3
+ },
+ {
+  "id": "b019",
+  "title": "삼대",
+  "author": "염상섭",
+  "categories": [
+   "교과서",
+   "대학"
+  ],
+  "field": "한국문학",
+  "pages": 500,
+  "size": "두꺼움",
+  "level": 3,
+  "levelName": "도전",
+  "weeks": 3
+ },
+ {
+  "id": "b020",
+  "title": "관촌수필",
+  "author": "이문구",
+  "categories": [
+   "교과서"
+  ],
+  "field": "한국문학",
+  "pages": 400,
+  "size": "보통",
+  "level": 3,
+  "levelName": "도전",
+  "weeks": 3
+ },
+ {
+  "id": "b021",
+  "title": "홍길동전",
+  "author": "허균",
+  "categories": [
+   "교과서"
+  ],
+  "field": "고전문학",
+  "pages": 150,
+  "size": "얇음",
+  "level": 1,
+  "levelName": "쉬움",
+  "weeks": 2
+ },
+ {
+  "id": "b022",
+  "title": "춘향전",
+  "author": "작자 미상",
+  "categories": [
+   "교과서"
+  ],
+  "field": "고전문학",
+  "pages": 200,
+  "size": "얇음",
+  "level": 1,
+  "levelName": "쉬움",
+  "weeks": 2
+ },
+ {
+  "id": "b023",
+  "title": "박씨전",
+  "author": "작자 미상",
+  "categories": [
+   "교과서"
+  ],
+  "field": "고전문학",
+  "pages": 150,
+  "size": "얇음",
+  "level": 1,
+  "levelName": "쉬움",
+  "weeks": 2
+ },
+ {
+  "id": "b024",
+  "title": "사씨남정기",
+  "author": "김만중",
+  "categories": [
+   "교과서"
+  ],
+  "field": "고전문학",
+  "pages": 200,
+  "size": "얇음",
+  "level": 2,
+  "levelName": "보통",
+  "weeks": 2
+ },
+ {
+  "id": "b025",
+  "title": "구운몽",
+  "author": "김만중",
+  "categories": [
+   "교과서",
+   "대학"
+  ],
+  "field": "고전문학",
+  "pages": 250,
+  "size": "보통",
+  "level": 2,
+  "levelName": "보통",
+  "weeks": 2
+ },
+ {
+  "id": "b026",
+  "title": "한중록",
+  "author": "혜경궁 홍씨",
+  "categories": [
+   "교과서"
+  ],
+  "field": "고전문학",
+  "pages": 300,
+  "size": "보통",
+  "level": 2,
+  "levelName": "보통",
+  "weeks": 2
+ },
+ {
+  "id": "b027",
+  "title": "열하일기 (청소년판)",
+  "author": "박지원",
+  "categories": [
+   "교과서",
+   "대학"
+  ],
+  "field": "고전문학",
+  "pages": 300,
+  "size": "보통",
+  "level": 2,
+  "levelName": "보통",
+  "weeks": 2
+ },
+ {
+  "id": "b028",
+  "title": "진달래꽃",
+  "author": "김소월",
+  "categories": [
+   "교과서"
+  ],
+  "field": "시",
+  "pages": 150,
+  "size": "얇음",
+  "level": 1,
+  "levelName": "쉬움",
+  "weeks": 2
+ },
+ {
+  "id": "b029",
+  "title": "하늘과 바람과 별과 시",
+  "author": "윤동주",
+  "categories": [
+   "교과서"
+  ],
+  "field": "시",
+  "pages": 150,
+  "size": "얇음",
+  "level": 1,
+  "levelName": "쉬움",
+  "weeks": 2
+ },
+ {
+  "id": "b030",
+  "title": "님의 침묵",
+  "author": "한용운",
+  "categories": [
+   "교과서"
+  ],
+  "field": "시",
+  "pages": 150,
+  "size": "얇음",
+  "level": 2,
+  "levelName": "보통",
+  "weeks": 2
+ },
+ {
+  "id": "b031",
+  "title": "정지용 시집",
+  "author": "정지용",
+  "categories": [
+   "교과서"
+  ],
+  "field": "시",
+  "pages": 150,
+  "size": "얇음",
+  "level": 2,
+  "levelName": "보통",
+  "weeks": 2
+ },
+ {
+  "id": "b032",
+  "title": "백석 시집 (사슴)",
+  "author": "백석",
+  "categories": [
+   "교과서"
+  ],
+  "field": "시",
+  "pages": 150,
+  "size": "얇음",
+  "level": 2,
+  "levelName": "보통",
+  "weeks": 2
+ },
+ {
+  "id": "b033",
+  "title": "광야 (이육사 시집)",
+  "author": "이육사",
+  "categories": [
+   "교과서"
+  ],
+  "field": "시",
+  "pages": 120,
+  "size": "얇음",
+  "level": 2,
+  "levelName": "보통",
+  "weeks": 2
+ },
+ {
+  "id": "b034",
+  "title": "거대한 뿌리",
+  "author": "김수영",
+  "categories": [
+   "교과서"
+  ],
+  "field": "시",
+  "pages": 200,
+  "size": "얇음",
+  "level": 3,
+  "levelName": "도전",
+  "weeks": 3
+ },
+ {
+  "id": "b035",
+  "title": "무소유",
+  "author": "법정",
+  "categories": [
+   "교과서"
+  ],
+  "field": "에세이",
+  "pages": 150,
+  "size": "얇음",
+  "level": 1,
+  "levelName": "쉬움",
+  "weeks": 2
+ },
+ {
+  "id": "b036",
+  "title": "나의 문화유산답사기 1",
+  "author": "유홍준",
+  "categories": [
+   "교과서",
+   "미술"
+  ],
+  "field": "예술·디자인",
+  "pages": 400,
+  "size": "보통",
+  "level": 2,
+  "levelName": "보통",
+  "weeks": 2
+ },
+ {
+  "id": "b037",
+  "title": "노인과 바다",
+  "author": "어니스트 헤밍웨이",
+  "categories": [
+   "대학"
+  ],
+  "field": "외국문학",
+  "pages": 150,
+  "size": "얇음",
+  "level": 1,
+  "levelName": "쉬움",
+  "weeks": 2
+ },
+ {
+  "id": "b038",
+  "title": "동물농장",
+  "author": "조지 오웰",
+  "categories": [
+   "대학"
+  ],
+  "field": "외국문학",
+  "pages": 150,
+  "size": "얇음",
+  "level": 1,
+  "levelName": "쉬움",
+  "weeks": 2
+ },
+ {
+  "id": "b039",
+  "title": "수레바퀴 아래서",
+  "author": "헤르만 헤세",
+  "categories": [
+   "대학"
+  ],
+  "field": "외국문학",
+  "pages": 250,
+  "size": "보통",
+  "level": 1,
+  "levelName": "쉬움",
+  "weeks": 2
+ },
+ {
+  "id": "b040",
+  "title": "호밀밭의 파수꾼",
+  "author": "J.D. 샐린저",
+  "categories": [
+   "대학"
+  ],
+  "field": "외국문학",
+  "pages": 300,
+  "size": "보통",
+  "level": 1,
+  "levelName": "쉬움",
+  "weeks": 2
+ },
+ {
+  "id": "b041",
+  "title": "연금술사",
+  "author": "파울로 코엘료",
+  "categories": [
+   "대학"
+  ],
+  "field": "외국문학",
+  "pages": 280,
+  "size": "보통",
+  "level": 1,
+  "levelName": "쉬움",
+  "weeks": 2
+ },
+ {
+  "id": "b042",
+  "title": "모모",
+  "author": "미하엘 엔데",
+  "categories": [
+   "대학"
+  ],
+  "field": "외국문학",
+  "pages": 380,
+  "size": "보통",
+  "level": 1,
+  "levelName": "쉬움",
+  "weeks": 2
+ },
+ {
+  "id": "b043",
+  "title": "앵무새 죽이기",
+  "author": "하퍼 리",
+  "categories": [
+   "대학"
+  ],
+  "field": "외국문학",
+  "pages": 500,
+  "size": "두꺼움",
+  "level": 1,
+  "levelName": "쉬움",
+  "weeks": 3
+ },
+ {
+  "id": "b044",
+  "title": "데미안",
+  "author": "헤르만 헤세",
+  "categories": [
+   "대학"
+  ],
+  "field": "외국문학",
+  "pages": 250,
+  "size": "보통",
+  "level": 2,
+  "levelName": "보통",
+  "weeks": 2
+ },
+ {
+  "id": "b045",
+  "title": "변신",
+  "author": "프란츠 카프카",
+  "categories": [
+   "대학"
+  ],
+  "field": "외국문학",
+  "pages": 150,
+  "size": "얇음",
+  "level": 2,
+  "levelName": "보통",
+  "weeks": 2
+ },
+ {
+  "id": "b046",
+  "title": "이방인",
+  "author": "알베르 카뮈",
+  "categories": [
+   "대학"
+  ],
+  "field": "외국문학",
+  "pages": 150,
+  "size": "얇음",
+  "level": 2,
+  "levelName": "보통",
+  "weeks": 2
+ },
+ {
+  "id": "b047",
+  "title": "아Q정전",
+  "author": "루쉰",
+  "categories": [
+   "대학"
+  ],
+  "field": "외국문학",
+  "pages": 200,
+  "size": "얇음",
+  "level": 2,
+  "levelName": "보통",
+  "weeks": 2
+ },
+ {
+  "id": "b048",
+  "title": "햄릿",
+  "author": "윌리엄 셰익스피어",
+  "categories": [
+   "대학"
+  ],
+  "field": "외국문학",
+  "pages": 200,
+  "size": "얇음",
+  "level": 2,
+  "levelName": "보통",
+  "weeks": 2
+ },
+ {
+  "id": "b049",
+  "title": "오이디푸스 왕",
+  "author": "소포클레스",
+  "categories": [
+   "대학"
+  ],
+  "field": "외국문학",
+  "pages": 150,
+  "size": "얇음",
+  "level": 2,
+  "levelName": "보통",
+  "weeks": 2
+ },
+ {
+  "id": "b050",
+  "title": "위대한 개츠비",
+  "author": "F. 스콧 피츠제럴드",
+  "categories": [
+   "대학"
+  ],
+  "field": "외국문학",
+  "pages": 250,
+  "size": "보통",
+  "level": 2,
+  "levelName": "보통",
+  "weeks": 2
+ },
+ {
+  "id": "b051",
+  "title": "프랑켄슈타인",
+  "author": "메리 셸리",
+  "categories": [
+   "대학"
+  ],
+  "field": "외국문학",
+  "pages": 300,
+  "size": "보통",
+  "level": 2,
+  "levelName": "보통",
+  "weeks": 2
+ },
+ {
+  "id": "b052",
+  "title": "1984",
+  "author": "조지 오웰",
+  "categories": [
+   "대학"
+  ],
+  "field": "외국문학",
+  "pages": 450,
+  "size": "두꺼움",
+  "level": 2,
+  "levelName": "보통",
+  "weeks": 3
+ },
+ {
+  "id": "b053",
+  "title": "멋진 신세계",
+  "author": "올더스 헉슬리",
+  "categories": [
+   "대학"
+  ],
+  "field": "외국문학",
+  "pages": 400,
+  "size": "보통",
+  "level": 2,
+  "levelName": "보통",
+  "weeks": 2
+ },
+ {
+  "id": "b054",
+  "title": "오만과 편견",
+  "author": "제인 오스틴",
+  "categories": [
+   "대학"
+  ],
+  "field": "외국문학",
+  "pages": 500,
+  "size": "두꺼움",
+  "level": 2,
+  "levelName": "보통",
+  "weeks": 3
+ },
+ {
+  "id": "b055",
+  "title": "그리스인 조르바",
+  "author": "니코스 카잔차키스",
+  "categories": [
+   "대학"
+  ],
+  "field": "외국문학",
+  "pages": 450,
+  "size": "두꺼움",
+  "level": 2,
+  "levelName": "보통",
+  "weeks": 3
+ },
+ {
+  "id": "b056",
+  "title": "페스트",
+  "author": "알베르 카뮈",
+  "categories": [
+   "대학"
+  ],
+  "field": "외국문학",
+  "pages": 400,
+  "size": "보통",
+  "level": 3,
+  "levelName": "도전",
+  "weeks": 3
+ },
+ {
+  "id": "b057",
+  "title": "백년의 고독",
+  "author": "가브리엘 가르시아 마르케스",
+  "categories": [
+   "대학"
+  ],
+  "field": "외국문학",
+  "pages": 500,
+  "size": "두꺼움",
+  "level": 3,
+  "levelName": "도전",
+  "weeks": 3
+ },
+ {
+  "id": "b058",
+  "title": "죄와 벌 (전2권)",
+  "author": "표도르 도스토옙스키",
+  "categories": [
+   "대학"
+  ],
+  "field": "외국문학",
+  "pages": 900,
+  "size": "두꺼움",
+  "level": 3,
+  "levelName": "도전",
+  "weeks": 4
+ },
+ {
+  "id": "b059",
+  "title": "우리가 빛의 속도로 갈 수 없다면",
+  "author": "김초엽",
+  "categories": [
+   "대학"
+  ],
+  "field": "한국문학",
+  "pages": 330,
+  "size": "보통",
+  "level": 1,
+  "levelName": "쉬움",
+  "weeks": 2
+ },
+ {
+  "id": "b060",
+  "title": "소년이 온다",
+  "author": "한강",
+  "categories": [
+   "대학"
+  ],
+  "field": "한국문학",
+  "pages": 220,
+  "size": "보통",
+  "level": 2,
+  "levelName": "보통",
+  "weeks": 2
+ },
+ {
+  "id": "b061",
+  "title": "백범일지",
+  "author": "김구",
+  "categories": [
+   "대학"
+  ],
+  "field": "사회·역사",
+  "pages": 450,
+  "size": "두꺼움",
+  "level": 1,
+  "levelName": "쉬움",
+  "weeks": 3
+ },
+ {
+  "id": "b062",
+  "title": "난중일기",
+  "author": "이순신",
+  "categories": [
+   "대학"
+  ],
+  "field": "사회·역사",
+  "pages": 300,
+  "size": "보통",
+  "level": 1,
+  "levelName": "쉬움",
+  "weeks": 2
+ },
+ {
+  "id": "b063",
+  "title": "숨결이 바람 될 때",
+  "author": "폴 칼라니티",
+  "categories": [
+   "대학"
+  ],
+  "field": "에세이",
+  "pages": 280,
+  "size": "보통",
+  "level": 1,
+  "levelName": "쉬움",
+  "weeks": 2
+ },
+ {
+  "id": "b064",
+  "title": "죽음의 수용소에서",
+  "author": "빅터 프랭클",
+  "categories": [
+   "대학"
+  ],
+  "field": "인문·철학",
+  "pages": 250,
+  "size": "보통",
+  "level": 2,
+  "levelName": "보통",
+  "weeks": 2
+ },
+ {
+  "id": "b065",
+  "title": "소크라테스의 변명",
+  "author": "플라톤",
+  "categories": [
+   "대학"
+  ],
+  "field": "인문·철학",
+  "pages": 150,
+  "size": "얇음",
+  "level": 2,
+  "levelName": "보통",
+  "weeks": 2
+ },
+ {
+  "id": "b066",
+  "title": "군주론",
+  "author": "니콜로 마키아벨리",
+  "categories": [
+   "대학"
+  ],
+  "field": "인문·철학",
+  "pages": 200,
+  "size": "얇음",
+  "level": 2,
+  "levelName": "보통",
+  "weeks": 2
+ },
+ {
+  "id": "b067",
+  "title": "논어 (청소년판)",
+  "author": "공자",
+  "categories": [
+   "대학"
+  ],
+  "field": "인문·철학",
+  "pages": 300,
+  "size": "보통",
+  "level": 2,
+  "levelName": "보통",
+  "weeks": 2
+ },
+ {
+  "id": "b068",
+  "title": "목민심서 (청소년판)",
+  "author": "정약용",
+  "categories": [
+   "대학"
+  ],
+  "field": "인문·철학",
+  "pages": 300,
+  "size": "보통",
+  "level": 2,
+  "levelName": "보통",
+  "weeks": 2
+ },
+ {
+  "id": "b069",
+  "title": "정의란 무엇인가",
+  "author": "마이클 샌델",
+  "categories": [
+   "대학"
+  ],
+  "field": "인문·철학",
+  "pages": 440,
+  "size": "두꺼움",
+  "level": 2,
+  "levelName": "보통",
+  "weeks": 3
+ },
+ {
+  "id": "b070",
+  "title": "공정하다는 착각",
+  "author": "마이클 샌델",
+  "categories": [
+   "대학"
+  ],
+  "field": "인문·철학",
+  "pages": 420,
+  "size": "두꺼움",
+  "level": 2,
+  "levelName": "보통",
+  "weeks": 3
+ },
+ {
+  "id": "b071",
+  "title": "국가",
+  "author": "플라톤",
+  "categories": [
+   "대학"
+  ],
+  "field": "인문·철학",
+  "pages": 600,
+  "size": "두꺼움",
+  "level": 3,
+  "levelName": "도전",
+  "weeks": 3
+ },
+ {
+  "id": "b072",
+  "title": "팩트풀니스",
+  "author": "한스 로슬링",
+  "categories": [
+   "대학"
+  ],
+  "field": "사회·역사",
+  "pages": 470,
+  "size": "두꺼움",
+  "level": 1,
+  "levelName": "쉬움",
+  "weeks": 3
+ },
+ {
+  "id": "b073",
+  "title": "지리의 힘",
+  "author": "팀 마샬",
+  "categories": [
+   "대학"
+  ],
+  "field": "사회·역사",
+  "pages": 400,
+  "size": "보통",
+  "level": 1,
+  "levelName": "쉬움",
+  "weeks": 2
+ },
+ {
+  "id": "b074",
+  "title": "사피엔스",
+  "author": "유발 하라리",
+  "categories": [
+   "대학"
+  ],
+  "field": "사회·역사",
+  "pages": 630,
+  "size": "두꺼움",
+  "level": 2,
+  "levelName": "보통",
+  "weeks": 4
+ },
+ {
+  "id": "b075",
+  "title": "역사란 무엇인가",
+  "author": "E.H. 카",
+  "categories": [
+   "대학"
+  ],
+  "field": "사회·역사",
+  "pages": 250,
+  "size": "보통",
+  "level": 3,
+  "levelName": "도전",
+  "weeks": 3
+ },
+ {
+  "id": "b076",
+  "title": "총, 균, 쇠",
+  "author": "재레드 다이아몬드",
+  "categories": [
+   "대학"
+  ],
+  "field": "사회·역사",
+  "pages": 750,
+  "size": "두꺼움",
+  "level": 3,
+  "levelName": "도전",
+  "weeks": 4
+ },
+ {
+  "id": "b077",
+  "title": "열두 발자국",
+  "author": "정재승",
+  "categories": [
+   "대학"
+  ],
+  "field": "과학",
+  "pages": 350,
+  "size": "보통",
+  "level": 1,
+  "levelName": "쉬움",
+  "weeks": 2
+ },
+ {
+  "id": "b078",
+  "title": "침묵의 봄",
+  "author": "레이첼 카슨",
+  "categories": [
+   "대학"
+  ],
+  "field": "과학",
+  "pages": 400,
+  "size": "보통",
+  "level": 2,
+  "levelName": "보통",
+  "weeks": 2
+ },
+ {
+  "id": "b079",
+  "title": "코스모스",
+  "author": "칼 세이건",
+  "categories": [
+   "대학"
+  ],
+  "field": "과학",
+  "pages": 700,
+  "size": "두꺼움",
+  "level": 2,
+  "levelName": "보통",
+  "weeks": 4
+ },
+ {
+  "id": "b080",
+  "title": "생명이란 무엇인가",
+  "author": "에르빈 슈뢰딩거",
+  "categories": [
+   "대학"
+  ],
+  "field": "과학",
+  "pages": 200,
+  "size": "얇음",
+  "level": 3,
+  "levelName": "도전",
+  "weeks": 3
+ },
+ {
+  "id": "b081",
+  "title": "과학혁명의 구조",
+  "author": "토머스 쿤",
+  "categories": [
+   "대학"
+  ],
+  "field": "과학",
+  "pages": 300,
+  "size": "보통",
+  "level": 3,
+  "levelName": "도전",
+  "weeks": 3
+ },
+ {
+  "id": "b082",
+  "title": "부분과 전체",
+  "author": "베르너 하이젠베르크",
+  "categories": [
+   "대학"
+  ],
+  "field": "과학",
+  "pages": 400,
+  "size": "보통",
+  "level": 3,
+  "levelName": "도전",
+  "weeks": 3
+ },
+ {
+  "id": "b083",
+  "title": "이기적 유전자",
+  "author": "리처드 도킨스",
+  "categories": [
+   "대학"
+  ],
+  "field": "과학",
+  "pages": 600,
+  "size": "두꺼움",
+  "level": 3,
+  "levelName": "도전",
+  "weeks": 3
+ },
+ {
+  "id": "b084",
+  "title": "훔쳐라, 아티스트처럼",
+  "author": "오스틴 클레온",
+  "categories": [
+   "미술"
+  ],
+  "field": "예술·디자인",
+  "pages": 160,
+  "size": "얇음",
+  "level": 1,
+  "levelName": "쉬움",
+  "weeks": 2
+ },
+ {
+  "id": "b085",
+  "title": "한국의 미 특강",
+  "author": "오주석",
+  "categories": [
+   "미술"
+  ],
+  "field": "예술·디자인",
+  "pages": 250,
+  "size": "보통",
+  "level": 1,
+  "levelName": "쉬움",
+  "weeks": 2
+ },
+ {
+  "id": "b086",
+  "title": "오주석의 옛 그림 읽기의 즐거움",
+  "author": "오주석",
+  "categories": [
+   "미술"
+  ],
+  "field": "예술·디자인",
+  "pages": 250,
+  "size": "보통",
+  "level": 1,
+  "levelName": "쉬움",
+  "weeks": 2
+ },
+ {
+  "id": "b087",
+  "title": "명화를 보는 눈",
+  "author": "다카시나 슈지",
+  "categories": [
+   "미술"
+  ],
+  "field": "예술·디자인",
+  "pages": 250,
+  "size": "보통",
+  "level": 1,
+  "levelName": "쉬움",
+  "weeks": 2
+ },
+ {
+  "id": "b088",
+  "title": "반 고흐, 영혼의 편지",
+  "author": "빈센트 반 고흐",
+  "categories": [
+   "미술"
+  ],
+  "field": "예술·디자인",
+  "pages": 300,
+  "size": "보통",
+  "level": 1,
+  "levelName": "쉬움",
+  "weeks": 2
+ },
+ {
+  "id": "b089",
+  "title": "진주 귀고리 소녀",
+  "author": "트레이시 슈발리에",
+  "categories": [
+   "미술"
+  ],
+  "field": "외국문학",
+  "pages": 300,
+  "size": "보통",
+  "level": 1,
+  "levelName": "쉬움",
+  "weeks": 2
+ },
+ {
+  "id": "b090",
+  "title": "방구석 미술관",
+  "author": "조원재",
+  "categories": [
+   "미술"
+  ],
+  "field": "예술·디자인",
+  "pages": 330,
+  "size": "보통",
+  "level": 1,
+  "levelName": "쉬움",
+  "weeks": 2
+ },
+ {
+  "id": "b091",
+  "title": "미술관에 간 인문학자",
+  "author": "안현배",
+  "categories": [
+   "미술"
+  ],
+  "field": "예술·디자인",
+  "pages": 300,
+  "size": "보통",
+  "level": 1,
+  "levelName": "쉬움",
+  "weeks": 2
+ },
+ {
+  "id": "b092",
+  "title": "컬러의 말",
+  "author": "카시아 세인트 클레어",
+  "categories": [
+   "미술"
+  ],
+  "field": "예술·디자인",
+  "pages": 350,
+  "size": "보통",
+  "level": 1,
+  "levelName": "쉬움",
+  "weeks": 2
+ },
+ {
+  "id": "b093",
+  "title": "공간이 만든 공간",
+  "author": "유현준",
+  "categories": [
+   "미술"
+  ],
+  "field": "예술·디자인",
+  "pages": 350,
+  "size": "보통",
+  "level": 1,
+  "levelName": "쉬움",
+  "weeks": 2
+ },
+ {
+  "id": "b094",
+  "title": "아티스트 웨이",
+  "author": "줄리아 카메론",
+  "categories": [
+   "미술"
+  ],
+  "field": "예술·디자인",
+  "pages": 350,
+  "size": "보통",
+  "level": 1,
+  "levelName": "쉬움",
+  "weeks": 2
+ },
+ {
+  "id": "b095",
+  "title": "미술관에 간 화학자",
+  "author": "전창림",
+  "categories": [
+   "미술"
+  ],
+  "field": "예술·디자인",
+  "pages": 400,
+  "size": "보통",
+  "level": 1,
+  "levelName": "쉬움",
+  "weeks": 2
+ },
+ {
+  "id": "b096",
+  "title": "난처한 미술 이야기 1",
+  "author": "양정무",
+  "categories": [
+   "미술"
+  ],
+  "field": "예술·디자인",
+  "pages": 400,
+  "size": "보통",
+  "level": 1,
+  "levelName": "쉬움",
+  "weeks": 2
+ },
+ {
+  "id": "b097",
+  "title": "다른 방식으로 보기",
+  "author": "존 버거",
+  "categories": [
+   "미술",
+   "대학"
+  ],
+  "field": "예술·디자인",
+  "pages": 200,
+  "size": "얇음",
+  "level": 2,
+  "levelName": "보통",
+  "weeks": 2
+ },
+ {
+  "id": "b098",
+  "title": "달과 6펜스",
+  "author": "서머싯 몸",
+  "categories": [
+   "미술",
+   "대학"
+  ],
+  "field": "외국문학",
+  "pages": 300,
+  "size": "보통",
+  "level": 2,
+  "levelName": "보통",
+  "weeks": 2
+ },
+ {
+  "id": "b099",
+  "title": "디자인의 디자인",
+  "author": "하라 켄야",
+  "categories": [
+   "미술"
+  ],
+  "field": "예술·디자인",
+  "pages": 300,
+  "size": "보통",
+  "level": 2,
+  "levelName": "보통",
+  "weeks": 2
+ },
+ {
+  "id": "b100",
+  "title": "아트 스피릿",
+  "author": "로버트 헨리",
+  "categories": [
+   "미술"
+  ],
+  "field": "예술·디자인",
+  "pages": 300,
+  "size": "보통",
+  "level": 2,
+  "levelName": "보통",
+  "weeks": 2
+ },
+ {
+  "id": "b101",
+  "title": "미학 오디세이 1",
+  "author": "진중권",
+  "categories": [
+   "미술",
+   "대학"
+  ],
+  "field": "예술·디자인",
+  "pages": 350,
+  "size": "보통",
+  "level": 2,
+  "levelName": "보통",
+  "weeks": 2
+ },
+ {
+  "id": "b102",
+  "title": "디자인과 인간 심리",
+  "author": "도널드 노먼",
+  "categories": [
+   "미술"
+  ],
+  "field": "예술·디자인",
+  "pages": 450,
+  "size": "두꺼움",
+  "level": 2,
+  "levelName": "보통",
+  "weeks": 3
+ },
+ {
+  "id": "b103",
+  "title": "레오나르도 다빈치",
+  "author": "월터 아이작슨",
+  "categories": [
+   "미술"
+  ],
+  "field": "예술·디자인",
+  "pages": 750,
+  "size": "두꺼움",
+  "level": 2,
+  "levelName": "보통",
+  "weeks": 4
+ },
+ {
+  "id": "b104",
+  "title": "예술이란 무엇인가",
+  "author": "레프 톨스토이",
+  "categories": [
+   "미술"
+  ],
+  "field": "예술·디자인",
+  "pages": 300,
+  "size": "보통",
+  "level": 3,
+  "levelName": "도전",
+  "weeks": 3
+ },
+ {
+  "id": "b105",
+  "title": "현대미술 강의",
+  "author": "조주연",
+  "categories": [
+   "미술"
+  ],
+  "field": "예술·디자인",
+  "pages": 400,
+  "size": "보통",
+  "level": 3,
+  "levelName": "도전",
+  "weeks": 3
+ },
+ {
+  "id": "b106",
+  "title": "서양미술사",
+  "author": "E.H. 곰브리치",
+  "categories": [
+   "미술",
+   "대학"
+  ],
+  "field": "예술·디자인",
+  "pages": 690,
+  "size": "두꺼움",
+  "level": 3,
+  "levelName": "도전",
+  "weeks": 4
+ },
+ {
+  "id": "b107",
+  "title": "내 이름은 빨강 (전2권)",
+  "author": "오르한 파묵",
+  "categories": [
+   "미술"
+  ],
+  "field": "외국문학",
+  "pages": 700,
+  "size": "두꺼움",
+  "level": 3,
+  "levelName": "도전",
+  "weeks": 4
+ }
+]
