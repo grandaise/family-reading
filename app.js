@@ -47,7 +47,7 @@
     const pages = parseInt(f["쪽수"], 10) || 0;
     return {
       n: issue.number, title: issue.title, url: issue.html_url, comments: issue.comments,
-      author: f["저자"] || "", cats, field: f["분야"] || "", pages,
+      author: f["저자"] || "", publisher: f["출판사"] || "", cats, field: f["분야"] || "", pages,
       size: !pages ? "" : pages <= 200 ? "얇음" : pages <= 400 ? "보통" : "두꺼움",
       level: f["난이도"] || "", memo: f["메모"] || "",
       start: m ? m[1] : null, end: m ? m[2] : null, core: !!m,
@@ -138,7 +138,7 @@
   const q = b => encodeURIComponent(b.title.replace(/\s*\([^)]*\)\s*/g, " ").trim() + " " + (b.author === "작자 미상" ? "" : b.author)).replace(/%20$/, "");
   const shopBtns = b => `<a class="btn" href="https://www.millie.co.kr/v3/search/result/${q(b)}?type=total" target="_blank" rel="noopener">밀리의 서재</a>
     <a class="btn" href="https://select.ridibooks.com/search?q=${q(b)}" target="_blank" rel="noopener">리디셀렉트</a>
-    <a class="btn" href="https://www.yes24.com/Product/Search?domain=BOOK&query=${q(b)}" target="_blank" rel="noopener">YES24 구매</a>`;
+    <a class="btn" href="https://www.yes24.com/Product/Search?domain=BOOK&query=${q(b)}${b.publisher ? encodeURIComponent(" " + b.publisher) : ""}" target="_blank" rel="noopener">YES24 구매</a>`;
 
   const card = b => `<a class="card withcover" href="#/book/${b.n}">${thumb(b)}<div class="cbody"><h3>${esc(b.title)}</h3><div class="meta">${esc(b.author)} · ${esc(b.field)}${b.start ? ` · ${fmt(b.start)}~${fmt(b.end)}` : ""}</div>${chips(b)}</div></a>`;
   const row = b => {
@@ -258,7 +258,7 @@
     if (!b) { $app.innerHTML = `<p>이 책을 찾지 못했어요. 목록에서 삭제됐을 수 있어요. <a href="#/all">전체 목록</a></p>`; return; }
     $app.innerHTML = `<p><a href="javascript:history.back()">← 뒤로</a></p>
       <div class="panel-card detail"><div id="dCover">${thumb(b, "xl")}</div><div class="dbody"><h1>${esc(b.title)}</h1>${chips(b)}
-      <dl class="info"><dt>저자</dt><dd>${esc(b.author)}</dd><dt>분야</dt><dd>${esc(b.field)}</dd>
+      <dl class="info"><dt>저자</dt><dd>${esc(b.author)}</dd>${b.publisher ? `<dt>출판사</dt><dd>${esc(b.publisher)}</dd>` : ""}<dt>분야</dt><dd>${esc(b.field)}</dd>
       <dt>분량</dt><dd>${b.pages ? `약 ${b.pages}쪽 (${b.size})` : "-"}</dd><dt>난이도</dt><dd>${esc(b.level) || "-"}</dd>
       <dt>읽을 기간</dt><dd>${b.start ? `${b.start} ~ ${b.end} (${grade(b.start)})` : "선택 도서"}</dd>
       ${b.memo ? `<dt>메모</dt><dd>${esc(b.memo)}</dd>` : ""}</dl>
