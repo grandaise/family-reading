@@ -9,14 +9,9 @@
   const REPO = host && seg ? seg : DEFAULT.repo;
   const API = `https://api.github.com/repos/${OWNER}/${REPO}`;
   const GH = `https://github.com/${OWNER}/${REPO}`;
-  const CACHE_KEY = "fr-books-v1", TTL = 5 * 60 * 1000, AUTH_KEY = "fr-auth-v1";
-  const TOKEN_URL = "https://github.com/settings/tokens/new?scopes=public_repo&description=" + encodeURIComponent("우리 가족 독서실");
+  const CACHE_KEY = "fr-books-v1", TTL = 5 * 60 * 1000;
   const $app = document.getElementById("app");
   let books = [];
-  // 로그인 정보: 이 기기 브라우저에만 저장된다 (GitHub 접속 키, 아이디, 쓰기 권한 여부)
-  let auth = null;
-  try { auth = JSON.parse(localStorage.getItem(AUTH_KEY) || "null"); } catch (e) { auth = null; }
-  const saveAuth = a => { auth = a; try { a ? localStorage.setItem(AUTH_KEY, JSON.stringify(a)) : localStorage.removeItem(AUTH_KEY); } catch (e) { } };
 
   const TEMPLATE = `## 한 줄 요약
 ## 인상 깊은 문장 (쪽수)
@@ -55,21 +50,12 @@
       status: labels.includes("다 읽음") ? "done" : labels.includes("읽는 중") ? "reading" : "todo",
     };
   }
-  async function fetchJSON(url, opts = {}, token = auth && auth.token) {
-    const headers = { Accept: "application/vnd.github+json" };
-    if (token) headers.Authorization = `Bearer ${token}`;
-    if (opts.body) headers["Content-Type"] = "application/json";
-    const r = await fetch(url, { method: opts.method || "GET", headers, body: opts.body ? JSON.stringify(opts.body) : undefined });
-    if (!r.ok) {
-      if (r.status === 401) throw new Error("접속 키가 맞지 않거나 만료됐어요. 다시 로그인해 주세요.");
-      if (r.status === 403 && opts.method) throw new Error("이 작업은 가족으로 초대된 계정만 할 수 있어요.");
-      if (r.status === 403) throw new Error("GitHub 요청 한도를 넘었어요. 로그인하면 한도가 넉넉해져요.");
-      if (r.status === 404 && opts.method) throw new Error("권한이 없거나 글을 찾지 못했어요.");
-      throw new Error(`GitHub 응답 오류 (${r.status})`);
-    }
-    return r.status === 204 ? null : r.json();
+  async function fetchJSON(url) {
+    const r = await fetch(url, { headers: { Accept: "application/vnd.github+json" } });
+    if (!r.ok) throw new Error(r.status === 403 ? "GitHub 요청 한도를 넘었어요. 잠시 뒤 다시 열어주세요." : `GitHub 응답 오류 (${r.status})`);
+    return r.json();
   }
-  const cacheBooks = () => store(false, { at: Date.now(), books });
+
   async function load(force) {
     const c = store(true);
     if (!force && c && Date.now() - c.at < TTL) { books = c.books; return c.at; }
@@ -112,15 +98,6 @@
     const r = document.getElementById("toastRoot");
     r.innerHTML = `<div class="toast" role="status">${esc(msg)}</div>`; clearTimeout(toastT); toastT = setTimeout(() => r.innerHTML = "", 2800);
   }
-  function sheet(title, body, foot) {
-    const root = document.getElementById("sheetRoot");
-    root.innerHTML = `<div class="scrim" data-close></div><aside class="sheet" role="dialog" aria-modal="true" aria-labelledby="shT">
-      <header><h2 id="shT">${title}</h2><button class="btn" type="button" data-close>닫기</button></header>
-      <div class="sheet-body">${body}</div>${foot ? `<footer>${foot}</footer>` : ""}</aside>`;
-    root.querySelectorAll("[data-close]").forEach(el => el.onclick = closeSheet);
-  }
-  const closeSheet = () => { document.getElementById("sheetRoot").innerHTML = ""; };
-  const canWrite = () => !!(auth && auth.push);
   const byStart = (a, b) => (a.start || "9").localeCompare(b.start || "9");
 
   function renderProgress() {
@@ -129,44 +106,6 @@
     const pct = core.length ? Math.round(coreDone / core.length * 100) : 0;
     document.getElementById("progress").textContent = `핵심 ${coreDone}/${core.length}권 · ${pct}%`;
   }
-
-  // ---------- 로그인 ----------
-  function renderAccount() {
-    const el = document.getElementById("account");
-    el.innerHTML = auth
-      ? `<button class="btn acct" id="acctBtn" type="button"><img src="${esc(auth.avatar)}" alt="">${esc(auth.login)}</button>`
-      : `<button class="btn" id="acctBtn" type="button">로그인</button>`;
-    document.getElementById("acctBtn").onclick = auth ? openAccount : openLogin;
-  }
-  function openAccount() {
-    sheet("내 계정", `<p><b>${esc(auth.login)}</b> 계정으로 로그인했어요.</p>
-      <p class="muted">${auth.push ? "독후 정리, 메모, 읽음 표시를 모두 할 수 있어요." : "독후 정리와 댓글은 쓸 수 있어요. 읽음 표시와 책 메모를 바꾸려면 준님이 이 계정을 가족으로 초대해야 해요."}</p>`,
-      `<button class="btn" type="button" id="logout">로그아웃</button><span class="spacer"></span><button class="btn primary" type="button" data-close>확인</button>`);
-    document.getElementById("logout").onclick = () => { saveAuth(null); closeSheet(); renderAccount(); route(); toast("로그아웃했어요."); };
-  }
-  function openLogin() {
-    sheet("GitHub로 로그인", `<p class="muted">이 기기에서 한 번만 하면 돼요. 접속 키는 이 브라우저에만 저장되고 다른 곳으로 보내지 않아요.</p>
-      <ol class="steps">
-        <li><a href="${TOKEN_URL}" target="_blank" rel="noopener"><b>접속 키 만들기</b></a>를 눌러 GitHub에 로그인해요.</li>
-        <li><b>Expiration</b>은 "No expiration" 또는 1년을 고르고, 체크된 항목(public_repo)은 그대로 둔 채 맨 아래 <b>Generate token</b>을 눌러요.</li>
-        <li><code>ghp_</code>로 시작하는 키를 복사해서 아래에 붙여 넣어요.</li></ol>
-      <label class="fld"><span>접속 키</span><input id="tokenIn" type="password" autocomplete="off" placeholder="ghp_..." spellcheck="false"></label>
-      <p id="loginErr" class="err" hidden></p>`,
-      `<span class="spacer"></span><button class="btn" type="button" data-close>취소</button><button class="btn primary" type="button" id="loginGo">로그인</button>`);
-    const go = document.getElementById("loginGo"), err = document.getElementById("loginErr");
-    go.onclick = async () => {
-      const token = document.getElementById("tokenIn").value.trim();
-      if (!token) return;
-      go.disabled = true; go.textContent = "확인 중…"; err.hidden = true;
-      try {
-        const u = await fetchJSON("https://api.github.com/user", {}, token);
-        const repo = await fetchJSON(API, {}, token);
-        saveAuth({ token, login: u.login, avatar: u.avatar_url, push: !!(repo.permissions && repo.permissions.push) });
-        closeSheet(); renderAccount(); route(); toast(`${u.login} 님, 환영해요.`);
-      } catch (e) { err.textContent = e.message; err.hidden = false; go.disabled = false; go.textContent = "로그인"; }
-    };
-  }
-  const needLogin = () => { toast("먼저 로그인해 주세요."); openLogin(); };
 
   // ---------- 화면 ----------
   function viewNow() {
@@ -234,117 +173,41 @@
     draw();
   }
 
-  const STATUS = [["todo", "안 읽음"], ["reading", "읽는 중"], ["done", "다 읽음"]];
-  const LABEL = { reading: "읽는 중", done: "다 읽음" };
-  const when = d => new Date(d).toLocaleString("ko-KR", { dateStyle: "medium", timeStyle: "short" });
-
   async function viewBook(n) {
     const b = books.find(x => x.n === n);
     if (!b) { $app.innerHTML = `<p>이 책을 찾지 못했어요. 목록에서 삭제됐을 수 있어요. <a href="#/all">전체 목록</a></p>`; return; }
     $app.innerHTML = `<p><a href="javascript:history.back()">← 뒤로</a></p>
       <div class="panel-card"><h1>${esc(b.title)}</h1>${chips(b)}
-      <div class="seg" role="group" aria-label="읽음 상태">${STATUS.map(([k, l]) => `<button type="button" data-st="${k}" class="${b.status === k ? "on" : ""}">${l}</button>`).join("")}</div>
       <dl class="info"><dt>저자</dt><dd>${esc(b.author)}</dd><dt>분야</dt><dd>${esc(b.field)}</dd>
       <dt>분량</dt><dd>${b.pages ? `약 ${b.pages}쪽 (${b.size})` : "-"}</dd><dt>난이도</dt><dd>${esc(b.level) || "-"}</dd>
       <dt>읽을 기간</dt><dd>${b.start ? `${b.start} ~ ${b.end} (${grade(b.start)})` : "선택 도서"}</dd>
-      <dt>메모</dt><dd id="memo">${b.memo ? esc(b.memo) : '<span class="muted">없음</span>'} <button class="link" type="button" id="memoEdit">수정</button></dd></dl>
-      <p class="sub" style="margin-top:14px">제목·저자·기간 수정이나 삭제는 <a href="${b.url}" target="_blank" rel="noopener">GitHub에서</a> 할 수 있어요.</p></div>
-      <h2>독후 정리와 가족 대화 <span class="muted" id="cmN">${b.comments}</span></h2><div id="cm"></div>
-      <div class="panel-card composer" id="composer"></div>`;
-
-    // 읽음 상태
-    $app.querySelectorAll("[data-st]").forEach(btn => btn.onclick = async () => {
-      if (!auth) return needLogin();
-      if (!canWrite()) return toast("읽음 표시는 가족으로 초대된 계정만 바꿀 수 있어요.");
-      const to = btn.dataset.st; if (to === b.status) return;
-      $app.querySelectorAll("[data-st]").forEach(x => x.disabled = true);
-      try {
-        for (const k of ["reading", "done"]) if (b.status === k) await fetchJSON(`${API}/issues/${n}/labels/${encodeURIComponent(LABEL[k])}`, { method: "DELETE" });
-        if (LABEL[to]) await fetchJSON(`${API}/issues/${n}/labels`, { method: "POST", body: { labels: [LABEL[to]] } });
-        b.status = to; cacheBooks(); renderProgress(); toast(`"${STATUS.find(x => x[0] === to)[1]}"으로 바꿨어요.`); viewBook(n);
-      } catch (e) { toast(e.message); $app.querySelectorAll("[data-st]").forEach(x => x.disabled = false); }
-    });
-
-    // 책 메모
-    document.getElementById("memoEdit").onclick = () => {
-      if (!auth) return needLogin();
-      if (!canWrite()) return toast("책 메모는 가족으로 초대된 계정만 바꿀 수 있어요.");
-      const dd = document.getElementById("memo");
-      dd.innerHTML = `<textarea id="memoIn" rows="3">${esc(b.memo)}</textarea><div class="btns tight"><button class="btn" type="button" id="memoCancel">취소</button><button class="btn primary" type="button" id="memoSave">저장</button></div>`;
-      document.getElementById("memoCancel").onclick = () => viewBook(n);
-      document.getElementById("memoSave").onclick = async e => {
-        const v = document.getElementById("memoIn").value.trim(); e.target.disabled = true;
-        try {
-          const issue = await fetchJSON(`${API}/issues/${n}`);
-          let body = (issue.body || "").replace(/\n*-{3,}\s*\n_Generated by[\s\S]*$/, "");
-          const sec = `### 메모\n\n${v || "_No response_"}`;
-          body = /^### 메모\s*$/m.test(body) ? body.replace(/^### 메모\s*\n[\s\S]*?(?=^### |$(?![\s\S]))/m, sec + "\n\n") : body.trimEnd() + "\n\n" + sec + "\n";
-          await fetchJSON(`${API}/issues/${n}`, { method: "PATCH", body: { body: body.trimEnd() + "\n" } });
-          b.memo = v; cacheBooks(); toast("메모를 저장했어요."); viewBook(n);
-        } catch (err) { toast(err.message); e.target.disabled = false; }
-      };
+      ${b.memo ? `<dt>메모</dt><dd>${esc(b.memo)}</dd>` : ""}</dl>
+      <div class="btns"><a class="btn" href="${b.url}" target="_blank" rel="noopener">읽음 표시 · 메모 · 책 정보 수정 (GitHub)</a></div></div>
+      <h2>독후 정리와 가족 대화</h2>
+      <div class="panel-card composer">
+        <p class="sub" style="margin:0">아래 칸에서 <b>Sign in with GitHub</b>를 한 번 누르면 바로 쓸 수 있어요. 양식이 필요하면 복사해서 붙여 넣으세요.</p>
+        <div class="btns tight"><button class="btn" type="button" id="copy">독후 정리 양식 복사</button></div>
+        <div id="cm"><p class="muted">댓글창을 불러오는 중…</p></div>
+      </div>`;
+    document.getElementById("copy").onclick = async e => {
+      try { await navigator.clipboard.writeText(TEMPLATE); toast("양식을 복사했어요. 댓글 칸에 붙여 넣으세요."); } catch (_) { toast("복사하지 못했어요. 사용법 탭의 양식을 써주세요."); }
     };
-
-    // 글쓰기
-    const comp = document.getElementById("composer");
-    if (!auth) {
-      comp.innerHTML = `<p style="margin:0">로그인하면 여기서 바로 독후 정리와 댓글을 쓸 수 있어요.</p><div class="btns tight"><button class="btn primary" type="button" id="cLogin">로그인</button></div>`;
-      document.getElementById("cLogin").onclick = openLogin;
-    } else {
-      comp.innerHTML = `<div class="who"><img src="${esc(auth.avatar)}" alt=""><b>${esc(auth.login)}</b></div>
-        <textarea id="cIn" rows="6" placeholder="독후 정리나 가족에게 남길 메모를 적어주세요."></textarea>
-        <div class="btns tight"><button class="btn" type="button" id="cTpl">독후 정리 양식 넣기</button><span class="spacer"></span><button class="btn primary" type="button" id="cPost">등록</button></div>`;
-      document.getElementById("cTpl").onclick = () => { const t = document.getElementById("cIn"); t.value = t.value ? t.value + "\n\n" + TEMPLATE : TEMPLATE + "\n"; t.focus(); };
-      document.getElementById("cPost").onclick = async e => {
-        const t = document.getElementById("cIn"), v = t.value.trim(); if (!v) return t.focus();
-        e.target.disabled = true; e.target.textContent = "등록 중…";
-        try {
-          await fetchJSON(`${API}/issues/${n}/comments`, { method: "POST", body: { body: v } });
-          b.comments++; cacheBooks(); t.value = ""; toast("등록했어요."); loadComments(b);
-        } catch (err) { toast(err.message); }
-        e.target.disabled = false; e.target.textContent = "등록";
-      };
-    }
-    loadComments(b);
-  }
-
-  async function loadComments(b) {
-    const cm = document.getElementById("cm"); if (!cm) return;
-    document.getElementById("cmN").textContent = b.comments;
-    if (!b.comments) { cm.innerHTML = `<p class="muted" style="margin:0 4px 16px">아직 글이 없어요. 다 읽고 첫 독후 정리를 남겨보세요.</p>`; return; }
-    cm.innerHTML = `<p class="muted">불러오는 중…</p>`;
-    try {
-      const list = await fetchJSON(`${API}/issues/${b.n}/comments?per_page=100`);
-      b.comments = list.length; document.getElementById("cmN").textContent = list.length; cacheBooks();
-      const mine = c => auth && c.user.login === auth.login;
-      cm.innerHTML = list.map(c => `<div class="comment" data-c="${c.id}"><div class="who"><img src="${esc(c.user.avatar_url)}&s=48" alt=""><b>${esc(c.user.login)}</b> · ${when(c.created_at)}${c.updated_at !== c.created_at ? " (수정됨)" : ""}
-        ${mine(c) ? `<span class="spacer"></span><button class="link" type="button" data-edit="${c.id}">수정</button><button class="link danger" type="button" data-del="${c.id}">삭제</button>` : ""}</div>
-        <div class="cbody">${md(c.body)}</div></div>`).join("");
-      const byId = id => list.find(c => String(c.id) === String(id));
-      cm.querySelectorAll("[data-edit]").forEach(btn => btn.onclick = () => {
-        const c = byId(btn.dataset.edit), box = cm.querySelector(`[data-c="${c.id}"] .cbody`);
-        box.innerHTML = `<textarea rows="6">${esc(c.body)}</textarea><div class="btns tight"><button class="btn" type="button" data-x>취소</button><button class="btn primary" type="button" data-s>저장</button></div>`;
-        box.querySelector("[data-x]").onclick = () => loadComments(b);
-        box.querySelector("[data-s]").onclick = async e => {
-          const v = box.querySelector("textarea").value.trim(); if (!v) return; e.target.disabled = true;
-          try { await fetchJSON(`${API}/issues/comments/${c.id}`, { method: "PATCH", body: { body: v } }); toast("수정했어요."); loadComments(b); }
-          catch (err) { toast(err.message); e.target.disabled = false; }
-        };
-      });
-      cm.querySelectorAll("[data-del]").forEach(btn => btn.onclick = async () => {
-        if (!btn.dataset.armed) { btn.dataset.armed = "1"; btn.textContent = "한 번 더 누르면 삭제"; setTimeout(() => { if (btn.isConnected) { delete btn.dataset.armed; btn.textContent = "삭제"; } }, 3000); return; }
-        try { await fetchJSON(`${API}/issues/comments/${btn.dataset.del}`, { method: "DELETE" }); b.comments--; cacheBooks(); toast("삭제했어요."); loadComments(b); }
-        catch (err) { toast(err.message); }
-      });
-    } catch (e) { cm.innerHTML = `<p class="notice">${esc(e.message)} <a href="${b.url}" target="_blank" rel="noopener">GitHub에서 보기</a></p>`; }
+    // GitHub 로그인 댓글창 (utterances): 이 책의 이슈 댓글을 그대로 보여주고 쓰게 해준다
+    const dark = window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches;
+    const sc = document.createElement("script");
+    sc.src = "https://utteranc.es/client.js"; sc.async = true; sc.crossOrigin = "anonymous";
+    sc.setAttribute("repo", `${OWNER}/${REPO}`);
+    sc.setAttribute("issue-number", String(n));
+    sc.setAttribute("theme", dark ? "github-dark" : "github-light");
+    sc.onerror = () => { document.getElementById("cm").innerHTML = `<p class="notice">댓글창을 불러오지 못했어요. <a href="${b.url}" target="_blank" rel="noopener">GitHub에서 쓰기</a></p>`; };
+    const cm = document.getElementById("cm"); cm.innerHTML = ""; cm.appendChild(sc);
   }
 
   function viewHelp() {
     $app.innerHTML = `<div class="panel-card help"><h1>사용법</h1>
     <p>이 사이트는 GitHub 저장소 <a href="${GH}">${OWNER}/${REPO}</a>에 기록을 저장해요. 책 한 권이 이슈 하나예요.</p>
-    <h2>로그인</h2><p>오른쪽 위 <b>로그인</b>을 누르고 안내대로 GitHub 접속 키를 한 번 붙여 넣으면, 그 기기에서는 계속 로그인돼 있어요. 기기(PC, 휴대폰, 태블릿)마다 한 번씩 하면 돼요.</p>
-    <h2>독후 정리 · 메모 쓰기</h2><p>책 화면 아래 글쓰기 칸에 바로 쓰고 <b>등록</b>을 누르세요. <b>독후 정리 양식 넣기</b>를 누르면 아래 양식이 채워져요. 엄마·아빠도 같은 곳에 질문이나 생각을 남기면 돼요. 내가 쓴 글은 수정·삭제할 수 있어요.</p><pre class="tpl">${esc(TEMPLATE)}</pre>
-    <h2>읽는 중 · 다 읽음 표시</h2><p>책 화면 제목 아래의 <b>안 읽음 / 읽는 중 / 다 읽음</b> 버튼을 누르세요. 책 메모도 같은 화면에서 <b>수정</b>을 눌러 바꿀 수 있어요.</p>
+    <h2>독후 정리 · 메모 쓰기</h2><p>책 화면 아래 댓글 칸에서 <b>Sign in with GitHub</b>를 한 번 누르면, 그 기기에서는 바로 쓰고 <b>Comment</b>로 등록할 수 있어요. 엄마·아빠도 같은 곳에 질문이나 생각을 남기면 돼요. 아래 양식을 복사해 붙여 넣으면 편해요.</p><pre class="tpl">${esc(TEMPLATE)}</pre>
+    <h2>읽는 중 · 다 읽음 표시 · 책 메모</h2><p>책 화면의 <b>GitHub</b> 버튼을 눌러 오른쪽(휴대폰은 아래쪽) <b>Labels</b>에서 "읽는 중" 또는 "다 읽음"을 고르세요. 메모는 본문 <b>···</b> → <b>Edit</b>에서 고쳐요.</p>
     <h2>책 추가 · 수정 · 삭제</h2><ul>
       <li><b>추가:</b> <a href="${GH}/issues/new?template=add-book.yml" target="_blank" rel="noopener">새 책 추가</a> 양식을 채워요.</li>
       <li><b>수정:</b> 책의 GitHub 화면에서 본문 오른쪽 위 <b>···</b> → <b>Edit</b>을 눌러 저자, 쪽수, 읽을 기간 등을 고쳐요. <code>### 제목</code> 줄은 그대로 두세요.</li>
@@ -372,8 +235,6 @@
       $app.innerHTML = `<p class="notice">${esc(e.message)}</p><p><a href="${GH}/issues">GitHub에서 목록 보기</a></p>`;
     }
   }
-  renderAccount();
-  document.addEventListener("keydown", e => { if (e.key === "Escape") closeSheet(); });
   document.getElementById("addBook").href = `${GH}/issues/new?template=add-book.yml`;
   window.addEventListener("hashchange", route);
   document.getElementById("refresh").onclick = () => start(true);
