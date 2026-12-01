@@ -119,8 +119,8 @@
   }
   const q = b => encodeURIComponent(b.title.replace(/\s*\([^)]*\)\s*/g, " ").trim() + " " + (b.author === "작자 미상" ? "" : b.author)).replace(/%20$/, "");
   const shopBtns = b => `<a class="btn" href="https://www.millie.co.kr/v3/search/result/${q(b)}?type=total" target="_blank" rel="noopener">밀리의 서재</a>
-    <a class="btn" href="https://ridibooks.com/search?q=${q(b)}" target="_blank" rel="noopener">리디</a>
-    <a class="btn" href="https://www.yes24.com/Product/Search?domain=BOOK&query=${q(b)}" target="_blank" rel="noopener">구매</a>`;
+    <a class="btn" href="https://select.ridibooks.com/search?q=${q(b)}" target="_blank" rel="noopener">리디셀렉트</a>
+    <a class="btn" href="https://www.yes24.com/Product/Search?domain=BOOK&query=${q(b)}" target="_blank" rel="noopener">YES24 구매</a>`;
 
   const card = b => `<a class="card withcover" href="#/book/${b.n}">${thumb(b)}<div class="cbody"><h3>${esc(b.title)}</h3><div class="meta">${esc(b.author)} · ${esc(b.field)}${b.start ? ` · ${fmt(b.start)}~${fmt(b.end)}` : ""}</div>${chips(b)}</div></a>`;
   const row = b => {
@@ -218,7 +218,7 @@
       <dt>분량</dt><dd>${b.pages ? `약 ${b.pages}쪽 (${b.size})` : "-"}</dd><dt>난이도</dt><dd>${esc(b.level) || "-"}</dd>
       <dt>읽을 기간</dt><dd>${b.start ? `${b.start} ~ ${b.end} (${grade(b.start)})` : "선택 도서"}</dd>
       ${b.memo ? `<dt>메모</dt><dd>${esc(b.memo)}</dd>` : ""}</dl>
-      <div class="btns" id="shop">${coverOf(b) ? "" : shopBtns(b)}</div>
+      <div class="btns" id="shop">${shopBtns(b)}</div>
       <div class="btns"><a class="btn" href="${b.url}" target="_blank" rel="noopener">읽음 표시 · 메모 · 책 정보 수정 (GitHub)</a></div></div></div>
       <h2>독후 정리와 가족 대화</h2>
       <div class="panel-card composer">
@@ -228,7 +228,7 @@
       </div>`;
     if (!coverOf(b)) findCover(b).then(u => {
       if (!u || !document.getElementById("dCover")) return;
-      document.getElementById("dCover").innerHTML = thumb(b, "xl"); document.getElementById("shop").innerHTML = "";
+      document.getElementById("dCover").innerHTML = thumb(b, "xl");
     });
     document.getElementById("copy").onclick = async e => {
       try { await navigator.clipboard.writeText(TEMPLATE); toast("양식을 복사했어요. 댓글 칸에 붙여 넣으세요."); } catch (_) { toast("복사하지 못했어요. 사용법 탭의 양식을 써주세요."); }
@@ -252,7 +252,7 @@
     <h2>책 추가 · 수정 · 삭제</h2><ul>
       <li><b>추가:</b> <a href="${GH}/issues/new?template=add-book.yml" target="_blank" rel="noopener">새 책 추가</a> 양식을 채워요.</li>
       <li><b>수정:</b> 책의 GitHub 화면에서 본문 오른쪽 위 <b>···</b> → <b>Edit</b>을 눌러 저자, 쪽수, 읽을 기간 등을 고쳐요. <code>### 제목</code> 줄은 그대로 두세요.</li>
-      <li><b>표지:</b> 표지가 없거나 다른 책이면, 책의 GitHub 본문을 Edit해서 맨 아래에 <code>### 표지</code> 줄과 이미지 주소(https://...)를 적어주세요. 하루 안에 반영돼요. 표지가 없는 책은 밀리의 서재·리디·YES24 버튼이 나와요.</li>
+      <li><b>표지:</b> 표지가 없거나 다른 책이면, 책의 GitHub 본문을 Edit해서 맨 아래에 <code>### 표지</code> 줄과 이미지 주소(https://...)를 적어주세요. 하루 안에 반영돼요. 책 화면에는 밀리의 서재·리디셀렉트·YES24 버튼이 항상 있어요.</li>
       <li><b>삭제:</b> 책의 GitHub 화면 아래 <b>Close issue</b>를 누르면 목록에서 빠져요. 다시 열면 돌아와요.</li></ul>
     <h2>가족 연결</h2><p>GitHub 계정만 있으면 누구나 독후 정리와 댓글을 쓸 수 있어요. 읽음 표시와 책 메모까지 바꾸려면 저장소 <a href="${GH}/settings/access" target="_blank" rel="noopener">Settings → Collaborators</a>에서 가족의 GitHub 아이디를 초대해 주세요.</p>
     <p class="muted">화면은 5분마다 새로 불러와요. 바로 보려면 아래 "새로고침"을 누르세요.</p></div>`;
