@@ -1,1 +1,638 @@
-{}
+{
+ "2": {
+  "title": "우리들의 일그러진 영웅",
+  "cover": "https://t1.daumcdn.net/lbook/image/540289?timestamp=20221107235716",
+  "isbn": "9788937432576",
+  "source": "kakao"
+ },
+ "3": {
+  "title": "춘향전",
+  "cover": "https://t1.daumcdn.net/lbook/image/540866?timestamp=20260205110812",
+  "isbn": "9788937461002",
+  "source": "kakao"
+ },
+ "4": {
+  "title": "완득이",
+  "cover": "https://t1.daumcdn.net/lbook/image/533481?timestamp=20260415110726",
+  "isbn": "9788936456085",
+  "source": "kakao"
+ },
+ "5": {
+  "title": "한국의 미 특강",
+  "cover": "https://t1.daumcdn.net/lbook/image/1556782?timestamp=20260511110702",
+  "isbn": "9791156120964",
+  "source": "kakao"
+ },
+ "6": {
+  "title": "홍길동전",
+  "cover": "https://t1.daumcdn.net/lbook/image/4845318?timestamp=20190303030852",
+  "isbn": "9788987122878",
+  "source": "kakao"
+ },
+ "7": {
+  "title": "노인과 바다",
+  "cover": "https://t1.daumcdn.net/lbook/image/541126?timestamp=20261015110728",
+  "isbn": "9788937462788",
+  "source": "kakao"
+ },
+ "8": {
+  "title": "진달래꽃",
+  "cover": "https://t1.daumcdn.net/lbook/image/1336170?timestamp=20240907112457",
+  "isbn": "9788990918864",
+  "source": "kakao"
+ },
+ "9": {
+  "title": "동물농장",
+  "cover": "https://t1.daumcdn.net/lbook/image/540771?timestamp=20261020110946",
+  "isbn": "9788937460050",
+  "source": "kakao"
+ },
+ "10": {
+  "title": "하늘과 바람과 별과 시",
+  "cover": "https://t1.daumcdn.net/lbook/image/6010948?timestamp=20260310123610",
+  "isbn": "9791157956357",
+  "source": "kakao"
+ },
+ "11": {
+  "title": "훔쳐라, 아티스트처럼",
+  "cover": "https://t1.daumcdn.net/lbook/image/5350722?timestamp=20260725121611",
+  "isbn": "9788927811053",
+  "source": "kakao"
+ },
+ "12": {
+  "title": "무소유",
+  "cover": "https://t1.daumcdn.net/lbook/image/964435?timestamp=20261003111434",
+  "isbn": "9788970636559",
+  "source": "kakao"
+ },
+ "13": {
+  "title": "오주석의 옛 그림 읽기의 즐거움",
+  "cover": "https://t1.daumcdn.net/lbook/image/1075360?timestamp=20230609181007",
+  "isbn": "9788976682352",
+  "source": "kakao"
+ },
+ "14": {
+  "title": "운수 좋은 날 (현진건 단편선)",
+  "cover": "https://t1.daumcdn.net/lbook/image/4707694?timestamp=20190302062516",
+  "isbn": "4808961883788",
+  "source": "kakao"
+ },
+ "15": {
+  "title": "명화를 보는 눈",
+  "cover": "https://t1.daumcdn.net/lbook/image/1429231?timestamp=20221025142455",
+  "isbn": "9788995085295",
+  "source": "kakao"
+ },
+ "17": {
+  "title": "반 고흐, 영혼의 편지",
+  "cover": "https://t1.daumcdn.net/lbook/image/6318354?timestamp=20260414121607",
+  "isbn": "9791164456598",
+  "source": "kakao"
+ },
+ "18": {
+  "title": "진주 귀고리 소녀",
+  "cover": "https://t1.daumcdn.net/lbook/image/1148883?timestamp=20221120142655",
+  "isbn": "9788982180576",
+  "source": "kakao"
+ },
+ "19": {
+  "title": "메밀꽃 필 무렵 (이효석 단편선)",
+  "cover": "https://t1.daumcdn.net/lbook/image/7317045?timestamp=20261114120826",
+  "isbn": "9791124459355",
+  "source": "kakao"
+ },
+ "20": {
+  "title": "수레바퀴 아래서",
+  "cover": "https://t1.daumcdn.net/lbook/image/540816?timestamp=20241113114441",
+  "isbn": "9788937460500",
+  "source": "kakao"
+ },
+ "21": {
+  "title": "아몬드",
+  "cover": "https://t1.daumcdn.net/lbook/image/6381497?timestamp=20260916123006",
+  "isbn": "9791198363503",
+  "source": "kakao"
+ },
+ "22": {
+  "title": "연금술사",
+  "cover": "https://t1.daumcdn.net/lbook/image/1153572?timestamp=20261122110803",
+  "isbn": "9788982814471",
+  "source": "kakao"
+ },
+ "23": {
+  "title": "미술관에 간 인문학자",
+  "cover": "https://t1.daumcdn.net/lbook/image/1641588?timestamp=20260628110731",
+  "isbn": "9791187150091",
+  "source": "kakao"
+ },
+ "24": {
+  "title": "숨결이 바람 될 때",
+  "cover": "https://t1.daumcdn.net/lbook/image/921102?timestamp=20261125111028",
+  "isbn": "9788965961956",
+  "source": "kakao"
+ },
+ "25": {
+  "title": "그 많던 싱아는 누가 다 먹었을까",
+  "cover": "https://t1.daumcdn.net/lbook/image/6990003?timestamp=20260128151324",
+  "isbn": "9788901296906",
+  "source": "kakao"
+ },
+ "26": {
+  "title": "광야 (이육사 시집)",
+  "cover": "https://t1.daumcdn.net/lbook/image/1403607?timestamp=20221025115536",
+  "isbn": "9788993684209",
+  "source": "kakao"
+ },
+ "27": {
+  "title": "호밀밭의 파수꾼",
+  "cover": "https://t1.daumcdn.net/lbook/image/477416?timestamp=20261003111415",
+  "isbn": "9788931003529",
+  "source": "kakao"
+ },
+ "28": {
+  "title": "팩트풀니스",
+  "cover": "https://t1.daumcdn.net/lbook/image/6708295?timestamp=20261027125119",
+  "isbn": "9788934933878",
+  "source": "kakao"
+ },
+ "29": {
+  "title": "백범일지",
+  "cover": "https://t1.daumcdn.net/lbook/image/994701?timestamp=20261019110623",
+  "isbn": "9788971992258",
+  "source": "kakao"
+ },
+ "30": {
+  "title": "방구석 미술관",
+  "cover": "https://t1.daumcdn.net/lbook/image/944573?timestamp=20251015110542",
+  "isbn": "9788968331862",
+  "source": "kakao"
+ },
+ "31": {
+  "title": "난중일기",
+  "cover": "https://t1.daumcdn.net/lbook/image/6154693?timestamp=20260823121658",
+  "isbn": "9791197378232",
+  "source": "kakao"
+ },
+ "32": {
+  "title": "님의 침묵",
+  "cover": "https://t1.daumcdn.net/lbook/image/8362?timestamp=20190122102951",
+  "isbn": "1400000302705",
+  "source": "kakao"
+ },
+ "33": {
+  "title": "이방인",
+  "cover": "https://t1.daumcdn.net/lbook/image/5132886?timestamp=20261020114056",
+  "isbn": "9788937443848",
+  "source": "kakao"
+ },
+ "34": {
+  "title": "백석 시집 (사슴)",
+  "cover": "https://t1.daumcdn.net/lbook/image/689719?timestamp=20221107233225",
+  "isbn": "9788954602723",
+  "source": "kakao"
+ },
+ "35": {
+  "title": "다른 방식으로 보기",
+  "cover": "https://t1.daumcdn.net/lbook/image/471528?timestamp=20260310111011",
+  "isbn": "9788930104272",
+  "source": "kakao"
+ },
+ "36": {
+  "title": "소년이 온다",
+  "cover": "https://t1.daumcdn.net/lbook/image/532683?timestamp=20261120110153",
+  "isbn": "9788936434120",
+  "source": "kakao"
+ },
+ "37": {
+  "title": "구운몽",
+  "cover": "https://t1.daumcdn.net/lbook/image/540838?timestamp=20241018113942",
+  "isbn": "9788937460722",
+  "source": "kakao"
+ },
+ "38": {
+  "title": "데미안",
+  "cover": "https://t1.daumcdn.net/lbook/image/540810?timestamp=20261023110741",
+  "isbn": "9788937460449",
+  "source": "kakao"
+ },
+ "39": {
+  "title": "꺼삐딴 리 (전광용 단편선)",
+  "cover": "https://t1.daumcdn.net/lbook/image/533859?timestamp=20231124161746",
+  "isbn": "9788936462277",
+  "source": "kakao"
+ },
+ "40": {
+  "title": "위대한 개츠비",
+  "cover": "https://t1.daumcdn.net/lbook/image/540841?timestamp=20251204110720",
+  "isbn": "9788937460753",
+  "source": "kakao"
+ },
+ "41": {
+  "title": "달과 6펜스",
+  "cover": "https://t1.daumcdn.net/lbook/image/540804?timestamp=20261023110738",
+  "isbn": "9788937460388",
+  "source": "kakao"
+ },
+ "42": {
+  "title": "미학 오디세이 1",
+  "cover": "https://t1.daumcdn.net/lbook/image/786742?timestamp=20251016110434",
+  "isbn": "9788958626787",
+  "source": "kakao"
+ },
+ "43": {
+  "title": "무진기행 (김승옥 단편선)",
+  "cover": "https://t1.daumcdn.net/lbook/image/540915?timestamp=20260904111032",
+  "isbn": "9788937461491",
+  "source": "kakao"
+ },
+ "44": {
+  "title": "죽음의 수용소에서",
+  "cover": "https://t1.daumcdn.net/lbook/image/5383127?timestamp=20261122115203",
+  "isbn": "9788936811532",
+  "source": "kakao"
+ },
+ "45": {
+  "title": "열하일기 (청소년판)",
+  "cover": "https://t1.daumcdn.net/lbook/image/4015?timestamp=20190122095636",
+  "isbn": "1400000252055",
+  "source": "kakao"
+ },
+ "46": {
+  "title": "디자인의 디자인",
+  "cover": "https://t1.daumcdn.net/lbook/image/963515?timestamp=20260901111238",
+  "isbn": "9788970593029",
+  "source": "kakao"
+ },
+ "47": {
+  "title": "아트 스피릿",
+  "cover": "https://t1.daumcdn.net/lbook/image/7085016?timestamp=20251128152010",
+  "isbn": "9791130673301",
+  "source": "kakao"
+ },
+ "48": {
+  "title": "장마 (윤흥길 중단편선)",
+  "cover": "https://t1.daumcdn.net/lbook/image/534116?timestamp=20231124181556",
+  "isbn": "9788936462383",
+  "source": "kakao"
+ },
+ "49": {
+  "title": "침묵의 봄",
+  "cover": "https://t1.daumcdn.net/lbook/image/873075?timestamp=20240426113049",
+  "isbn": "9788962630619",
+  "source": "kakao"
+ },
+ "50": {
+  "title": "난장이가 쏘아올린 작은 공",
+  "cover": "https://t1.daumcdn.net/lbook/image/6564238?timestamp=20260903145923",
+  "isbn": "9788995151228",
+  "source": "kakao"
+ },
+ "51": {
+  "title": "광장",
+  "cover": "https://t1.daumcdn.net/lbook/image/495370?timestamp=20251106110936",
+  "isbn": "9788932027098",
+  "source": "kakao"
+ },
+ "52": {
+  "title": "원미동 사람들",
+  "cover": "https://t1.daumcdn.net/lbook/image/1503440?timestamp=20260815110853",
+  "isbn": "9788998441005",
+  "source": "kakao"
+ },
+ "53": {
+  "title": "코스모스",
+  "cover": "https://t1.daumcdn.net/lbook/image/7247471?timestamp=20260716123236",
+  "isbn": "9791124336083",
+  "source": "kakao"
+ },
+ "54": {
+  "title": "서양미술사",
+  "cover": "https://t1.daumcdn.net/lbook/image/6111738?timestamp=20260415121143",
+  "isbn": "9791197828508",
+  "source": "kakao"
+ },
+ "55": {
+  "title": "나의 문화유산답사기 1",
+  "cover": "https://t1.daumcdn.net/lbook/image/534204?timestamp=20251105110815",
+  "isbn": "9788936474393",
+  "source": "kakao"
+ },
+ "56": {
+  "title": "정의란 무엇인가",
+  "cover": "https://t1.daumcdn.net/lbook/image/545848?timestamp=20261107110847",
+  "isbn": "9788937834790",
+  "source": "kakao"
+ },
+ "57": {
+  "title": "1984",
+  "cover": "https://t1.daumcdn.net/lbook/image/540843?timestamp=20261017110652",
+  "isbn": "9788937460777",
+  "source": "kakao"
+ },
+ "58": {
+  "title": "태평천하",
+  "cover": "https://t1.daumcdn.net/lbook/image/8158?timestamp=20190122102810",
+  "isbn": "1400000301241",
+  "source": "kakao"
+ },
+ "59": {
+  "title": "사피엔스",
+  "cover": "https://t1.daumcdn.net/lbook/image/521598?timestamp=20260113110825",
+  "isbn": "9788934972464",
+  "source": "kakao"
+ },
+ "60": {
+  "title": "삼대",
+  "cover": "https://t1.daumcdn.net/lbook/image/934072?timestamp=20260724111334",
+  "isbn": "9788967036072",
+  "source": "kakao"
+ },
+ "62": {
+  "title": "박씨전",
+  "cover": "https://t1.daumcdn.net/lbook/image/786001?timestamp=20260826111023",
+  "isbn": "9788958625902",
+  "source": "kakao"
+ },
+ "63": {
+  "title": "우리가 빛의 속도로 갈 수 없다면",
+  "cover": "https://t1.daumcdn.net/lbook/image/4966995?timestamp=20260307114601",
+  "isbn": "9791190090018",
+  "source": "kakao"
+ },
+ "64": {
+  "title": "열두 발자국",
+  "cover": "https://t1.daumcdn.net/lbook/image/6263629?timestamp=20261127121018",
+  "isbn": "9791167740861",
+  "source": "kakao"
+ },
+ "65": {
+  "title": "컬러의 말",
+  "cover": "https://t1.daumcdn.net/lbook/image/1554230?timestamp=20260112110639",
+  "isbn": "9791155811566",
+  "source": "kakao"
+ },
+ "66": {
+  "title": "공간이 만든 공간",
+  "cover": "https://t1.daumcdn.net/lbook/image/5349726?timestamp=20260910120038",
+  "isbn": "9788932474274",
+  "source": "kakao"
+ },
+ "67": {
+  "title": "아티스트 웨이",
+  "cover": "https://t1.daumcdn.net/lbook/image/6949683?timestamp=20260701151251",
+  "isbn": "9791171714346",
+  "source": "kakao"
+ },
+ "68": {
+  "title": "모모",
+  "cover": "https://t1.daumcdn.net/lbook/image/616146?timestamp=20261120110209",
+  "isbn": "9788949190020",
+  "source": "kakao"
+ },
+ "69": {
+  "title": "지리의 힘",
+  "cover": "https://t1.daumcdn.net/lbook/image/1394098?timestamp=20260531080651",
+  "isbn": "9788993178692",
+  "source": "kakao"
+ },
+ "70": {
+  "title": "미술관에 간 화학자",
+  "cover": "https://t1.daumcdn.net/lbook/image/1489821?timestamp=20261023110801",
+  "isbn": "9788997382163",
+  "source": "kakao"
+ },
+ "71": {
+  "title": "난처한 미술 이야기 1",
+  "cover": "https://t1.daumcdn.net/lbook/image/902063?timestamp=20260401110951",
+  "isbn": "9788964358290",
+  "source": "kakao"
+ },
+ "72": {
+  "title": "앵무새 죽이기",
+  "cover": "https://t1.daumcdn.net/lbook/image/507101?timestamp=20260228111030",
+  "isbn": "9788932917207",
+  "source": "kakao"
+ },
+ "73": {
+  "title": "정지용 시집",
+  "cover": "https://t1.daumcdn.net/lbook/image/8407?timestamp=20190122103017",
+  "isbn": "1400000304259",
+  "source": "kakao"
+ },
+ "74": {
+  "title": "변신",
+  "cover": "https://t1.daumcdn.net/lbook/image/540770?timestamp=20250919110253",
+  "isbn": "9788937460043",
+  "source": "kakao"
+ },
+ "75": {
+  "title": "오이디푸스 왕",
+  "cover": "https://t1.daumcdn.net/lbook/image/540983?timestamp=20240315113522",
+  "isbn": "9788937462177",
+  "source": "kakao"
+ },
+ "76": {
+  "title": "소크라테스의 변명",
+  "cover": "https://t1.daumcdn.net/lbook/image/5134166?timestamp=20250822124715",
+  "isbn": "9791190398039",
+  "source": "kakao"
+ },
+ "77": {
+  "title": "사씨남정기",
+  "cover": "https://t1.daumcdn.net/lbook/image/7316434?timestamp=20261104120859",
+  "isbn": "9791123020839",
+  "source": "kakao"
+ },
+ "78": {
+  "title": "아Q정전",
+  "cover": "https://t1.daumcdn.net/lbook/image/6725606?timestamp=20240912105130",
+  "isbn": "9791169178204",
+  "source": "kakao"
+ },
+ "79": {
+  "title": "햄릿",
+  "cover": "https://t1.daumcdn.net/lbook/image/540769?timestamp=20241220113513",
+  "isbn": "9788937460036",
+  "source": "kakao"
+ },
+ "80": {
+  "title": "군주론",
+  "cover": "https://t1.daumcdn.net/lbook/image/5799446?timestamp=20260424143250",
+  "isbn": "9791166817878",
+  "source": "kakao"
+ },
+ "81": {
+  "title": "소설가 구보씨의 일일",
+  "cover": "https://t1.daumcdn.net/lbook/image/534134?timestamp=20231124145916",
+  "isbn": "9788936462161",
+  "source": "kakao"
+ },
+ "82": {
+  "title": "한중록",
+  "cover": "https://t1.daumcdn.net/lbook/image/7187930?timestamp=20260329124113",
+  "isbn": "9791173955570",
+  "source": "kakao"
+ },
+ "83": {
+  "title": "프랑켄슈타인",
+  "cover": "https://t1.daumcdn.net/lbook/image/691137?timestamp=20261016110835",
+  "isbn": "9788954618373",
+  "source": "kakao"
+ },
+ "84": {
+  "title": "논어 (청소년판)",
+  "cover": "https://t1.daumcdn.net/lbook/image/5877325?timestamp=20260922120504",
+  "isbn": "9791190826839",
+  "source": "kakao"
+ },
+ "85": {
+  "title": "목민심서 (청소년판)",
+  "cover": "https://t1.daumcdn.net/lbook/image/910217?timestamp=20230201143038",
+  "isbn": "9788965091226",
+  "source": "kakao"
+ },
+ "86": {
+  "title": "천변풍경",
+  "cover": "https://t1.daumcdn.net/lbook/image/954690?timestamp=20260607111118",
+  "isbn": "9788970128405",
+  "source": "kakao"
+ },
+ "87": {
+  "title": "멋진 신세계",
+  "cover": "https://t1.daumcdn.net/lbook/image/1027553?timestamp=20260918110857",
+  "isbn": "9788973814725",
+  "source": "kakao"
+ },
+ "88": {
+  "title": "공정하다는 착각",
+  "cover": "https://t1.daumcdn.net/lbook/image/5506904?timestamp=20251028141153",
+  "isbn": "9791164136452",
+  "source": "kakao"
+ },
+ "89": {
+  "title": "그리스인 조르바",
+  "cover": "https://t1.daumcdn.net/lbook/image/507004?timestamp=20261106110925",
+  "isbn": "9788932909349",
+  "source": "kakao"
+ },
+ "90": {
+  "title": "디자인과 인간 심리",
+  "cover": "https://t1.daumcdn.net/lbook/image/1509614?timestamp=20250829110316",
+  "isbn": "9788999708862",
+  "source": "kakao"
+ },
+ "91": {
+  "title": "오만과 편견",
+  "cover": "https://t1.daumcdn.net/lbook/image/540854?timestamp=20261015110726",
+  "isbn": "9788937460883",
+  "source": "kakao"
+ },
+ "92": {
+  "title": "레오나르도 다빈치",
+  "cover": "https://t1.daumcdn.net/lbook/image/4911679?timestamp=20260901120450",
+  "isbn": "9788950980221",
+  "source": "kakao"
+ },
+ "93": {
+  "title": "거대한 뿌리",
+  "cover": "https://t1.daumcdn.net/lbook/image/536845?timestamp=20261114110704",
+  "isbn": "9788937406010",
+  "source": "kakao"
+ },
+ "94": {
+  "title": "생명이란 무엇인가",
+  "cover": "https://t1.daumcdn.net/lbook/image/5224603?timestamp=20260226114333",
+  "isbn": "9788946068568",
+  "source": "kakao"
+ },
+ "95": {
+  "title": "역사란 무엇인가",
+  "cover": "https://t1.daumcdn.net/lbook/image/1011234?timestamp=20240216164019",
+  "isbn": "9788972915812",
+  "source": "kakao"
+ },
+ "96": {
+  "title": "과학혁명의 구조",
+  "cover": "https://t1.daumcdn.net/lbook/image/1011222?timestamp=20251225111033",
+  "isbn": "9788972915546",
+  "source": "kakao"
+ },
+ "97": {
+  "title": "예술이란 무엇인가",
+  "cover": "https://t1.daumcdn.net/lbook/image/7134144?timestamp=20260121151946",
+  "isbn": "9791135603310",
+  "source": "kakao"
+ },
+ "98": {
+  "title": "무정",
+  "cover": "https://t1.daumcdn.net/lbook/image/4461885?timestamp=20190228235323",
+  "isbn": "9788967774059",
+  "source": "kakao"
+ },
+ "99": {
+  "title": "관촌수필",
+  "cover": "https://t1.daumcdn.net/lbook/image/3750369?timestamp=20251221110853",
+  "isbn": "9788932034560",
+  "source": "kakao"
+ },
+ "100": {
+  "title": "페스트",
+  "cover": "https://t1.daumcdn.net/lbook/image/541101?timestamp=20241128114055",
+  "isbn": "9788937462672",
+  "source": "kakao"
+ },
+ "101": {
+  "title": "부분과 전체",
+  "cover": "https://t1.daumcdn.net/lbook/image/6362925?timestamp=20230907133638",
+  "isbn": "9791187295686",
+  "source": "kakao"
+ },
+ "102": {
+  "title": "현대미술 강의",
+  "cover": "https://t1.daumcdn.net/lbook/image/936800?timestamp=20250917110346",
+  "isbn": "9788967354183",
+  "source": "kakao"
+ },
+ "103": {
+  "title": "탁류",
+  "cover": "https://t1.daumcdn.net/lbook/image/7292484?timestamp=20260901130709",
+  "isbn": "9791199967540",
+  "source": "kakao"
+ },
+ "104": {
+  "title": "백년의 고독",
+  "cover": "https://t1.daumcdn.net/lbook/image/540800?timestamp=20251014110342",
+  "isbn": "9788937460340",
+  "source": "kakao"
+ },
+ "105": {
+  "title": "국가",
+  "cover": "https://t1.daumcdn.net/lbook/image/6329270?timestamp=20261105142514",
+  "isbn": "9791139710892",
+  "source": "kakao"
+ },
+ "106": {
+  "title": "이기적 유전자",
+  "cover": "https://t1.daumcdn.net/lbook/image/3774852?timestamp=20260911111030",
+  "isbn": "9788932473901",
+  "source": "kakao"
+ },
+ "107": {
+  "title": "내 이름은 빨강 (전2권)",
+  "cover": "https://t1.daumcdn.net/lbook/image/5116614?timestamp=20260401115732",
+  "isbn": "9788937479793",
+  "source": "kakao"
+ },
+ "108": {
+  "title": "총, 균, 쇠",
+  "cover": "https://t1.daumcdn.net/lbook/image/7095259?timestamp=20260129151220",
+  "isbn": "9791175729797",
+  "source": "kakao"
+ },
+ "109": {
+  "title": "죄와 벌 (전2권)",
+  "cover": "https://t1.daumcdn.net/lbook/image/6317087?timestamp=20260512122243",
+  "isbn": "9788932923208",
+  "source": "kakao"
+ }
+}
