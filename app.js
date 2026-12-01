@@ -9,7 +9,8 @@
   const REPO = host && seg ? seg : DEFAULT.repo;
   const API = `https://api.github.com/repos/${OWNER}/${REPO}`;
   const GH = `https://github.com/${OWNER}/${REPO}`;
-  const CACHE_KEY = "fr-books-v1", TTL = 5 * 60 * 1000;
+  const CACHE_KEY = "fr-books-v1", TTL = 30 * 1000; // 짧게: 브라우저가 ETag로 다시 확인하므로(304) 요청 한도를 거의 쓰지 않음
+  let staleMsg = "";
   const $app = document.getElementById("app");
   let books = [], covers = {};
   // 브라우저에서 직접 찾은 표지 (data/covers.json 에 없을 때만)
@@ -56,7 +57,7 @@
     };
   }
   async function fetchJSON(url) {
-    const r = await fetch(url, { headers: { Accept: "application/vnd.github+json" } });
+    const r = await fetch(url, { cache: "no-cache", headers: { Accept: "application/vnd.github+json" } });
     if (!r.ok) throw new Error(r.status === 403 ? "GitHub 요청 한도를 넘었어요. 잠시 뒤 다시 열어주세요." : `GitHub 응답 오류 (${r.status})`);
     return r.json();
   }
@@ -67,6 +68,7 @@
   async function load(force) {
     const c = store(true);
     if (!force && c && Date.now() - c.at < TTL) { books = c.books; return c.at; }
+    staleMsg = "";
     try {
       let all = [], page = 1;
       while (true) {
@@ -75,7 +77,7 @@
       }
       books = all.map(toBook); store(false, { at: Date.now(), books }); return Date.now();
     } catch (e) {
-      if (c) { books = c.books; return c.at; }
+      if (c) { books = c.books; staleMsg = e.message; return c.at; }
       throw e;
     }
   }
@@ -318,7 +320,7 @@
     try {
       // 표지 데이터와 책 목록을 함께 기다린 뒤 그림 (캐시로 목록이 먼저 오면 표지가 글자 자리표시로 그려지던 문제)
       const [at] = await Promise.all([load(force), loadCovers()]);
-      document.getElementById("updated").textContent = `업데이트 ${new Date(at).toLocaleTimeString("ko-KR", { timeStyle: "short" })}`;
+      document.getElementById("updated").textContent = `업데이트 ${new Date(at).toLocaleTimeString("ko-KR", { timeStyle: "short" })}` + (staleMsg ? ` · 최신 정보를 못 받아 저장된 내용을 보여주고 있어요 (${staleMsg})` : "");
       pruneDraft(); renderProgress(); route();
     } catch (e) {
       $app.innerHTML = `<p class="notice">${esc(e.message)}</p><p><a href="${GH}/issues">GitHub에서 목록 보기</a></p>`;
