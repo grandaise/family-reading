@@ -9,6 +9,11 @@ body:
       label: 저자
     validations:
       required: true
+  - type: input
+    id: publisher
+    attributes:
+      label: 출판사
+      description: 특정 출판사 판본으로 정하고 싶을 때만 적어주세요 (예 민음사). 표지도 그 판본으로 가져와요.
   - type: checkboxes
     id: cats
     attributes:

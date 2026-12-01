@@ -30,11 +30,13 @@ def field(body, name):
 def clean(title):
     return re.sub(r"\s*\([^)]*\)\s*", " ", title).strip()
 
-def kakao(title, author):
+def kakao(title, author, publisher=""):
     if not kakao_key:
         return None
     t = clean(title)
-    for q in ([f"{t} {author}"] if author and author != "작자 미상" else []) + [t]:
+    pub = publisher.replace(" ", "")
+    qs = ([f"{t} {publisher}"] if publisher else []) + ([f"{t} {author}"] if author and author != "작자 미상" else []) + [t]
+    for q in qs:
         params = {"query": q, "size": 10}
         if q == t: params["target"] = "title"
         url = "https://dapi.kakao.com/v3/search/book?" + urllib.parse.urlencode(params)
@@ -45,11 +47,14 @@ def kakao(title, author):
         for d in data.get("documents", []):
             if not d.get("thumbnail") or t.replace(" ", "")[:4] not in d.get("title", "").replace(" ", ""):
                 continue
+            if pub and pub not in (d.get("publisher") or "").replace(" ", ""):
+                continue  # 출판사를 정했으면 그 출판사 판본만
             isbn = (d.get("isbn") or "").split()[-1] if d.get("isbn") else ""
             img = d["thumbnail"]
             m = re.search(r"fname=([^&]+)", img)  # 더 큰 원본 이미지 주소
             if m: img = urllib.parse.unquote(m.group(1))
-            return {"cover": img.replace("http://", "https://"), "isbn": isbn, "source": "kakao"}
+            return {"cover": img.replace("http://", "https://"), "isbn": isbn, "source": "kakao",
+                    "publisher": d.get("publisher", ""), "book_title": d.get("title", "")}
         time.sleep(0.3)
     return None
 
@@ -91,11 +96,12 @@ for i in issues:
     prev = covers.get(key)
     if manual.startswith("https://"):
         covers[key] = {"title": title, "cover": manual, "isbn": "", "source": "manual"}; continue
-    if prev and prev.get("title") == title and (prev.get("cover") or (prev.get("tries", 0) >= 3 and not kakao_key)):
+    publisher = field(i["body"], "출판사")
+    if prev and prev.get("title") == title and prev.get("want_pub", "") == publisher and (prev.get("cover") or (prev.get("tries", 0) >= 3 and not kakao_key)):
         continue
     author = field(i["body"], "저자")
-    hit = kakao(title, author)
-    if hit is None:
+    hit = kakao(title, author, publisher)
+    if hit is None and not publisher:
         hit = google(title, author)
     if hit == "ERR":
         print(key, title, "-> 요청 실패, 다음에 다시 시도", flush=True); errors += 1
@@ -103,8 +109,12 @@ for i in issues:
         continue
     if hit:
         covers[key] = {"title": title, **hit}; found += 1
+    elif publisher and prev and prev.get("cover"):
+        print(key, title, f"-> {publisher} 판본 표지를 못 찾아 기존 표지 유지", flush=True)
+        covers[key] = {**prev, "tries": prev.get("tries", 0) + 1}; missing += 1
     else:
         covers[key] = {"title": title, "cover": "", "tries": (prev or {}).get("tries", 0) + 1}; missing += 1
+    if publisher: covers[key]["want_pub"] = publisher
     print(key, title, "->", (hit or {}).get("cover", "없음"), flush=True)
     time.sleep(1)
 
