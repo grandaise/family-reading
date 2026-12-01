@@ -65,7 +65,6 @@
     try { const r = await fetch("data/covers.json", { cache: "no-cache" }); if (r.ok) covers = await r.json(); } catch (e) { covers = {}; }
   }
   async function load(force) {
-    loadCovers();
     const c = store(true);
     if (!force && c && Date.now() - c.at < TTL) { books = c.books; return c.at; }
     try {
@@ -317,7 +316,8 @@
   }
   async function start(force) {
     try {
-      const at = await load(force);
+      // 표지 데이터와 책 목록을 함께 기다린 뒤 그림 (캐시로 목록이 먼저 오면 표지가 글자 자리표시로 그려지던 문제)
+      const [at] = await Promise.all([load(force), loadCovers()]);
       document.getElementById("updated").textContent = `업데이트 ${new Date(at).toLocaleTimeString("ko-KR", { timeStyle: "short" })}`;
       pruneDraft(); renderProgress(); route();
     } catch (e) {
