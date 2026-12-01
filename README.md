@@ -11,7 +11,8 @@
 ## 파일
 - `index.html`, `app.js`, `style.css`: 사이트 (GitHub 이슈를 읽어서 보여줘요)
 - `BOOKS.md`, `data/books.json`: 처음 고른 도서 107권과 3년 일정 (기록용)
-- `scripts/`: 처음 목록과 일정을 만들고 이슈로 올린 스크립트
+- `scripts/`: 처음 목록과 일정을 만들고 이슈로 올린 스크립트, 표지 찾기(`fetch_covers.py`)
+- `data/covers.json`: 책 표지 주소. GitHub Actions "책 표지 가져오기"가 매일 채워요
 
 ## 진행 계획
 1. ✅ 필독 도서 목록 107권

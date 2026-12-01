@@ -1,0 +1,86 @@
+"""책 표지 이미지 주소를 찾아 data/covers.json 에 저장한다. (GitHub Actions에서 실행)
+- 이슈 본문에 '### 표지' 항목으로 이미지 주소를 적으면 그 주소를 우선 사용한다.
+- 없으면 Google Books에서 제목+저자로 찾는다. 이미 찾은 책은 다시 찾지 않는다.
+실행: GITHUB_TOKEN=... python3 scripts/fetch_covers.py OWNER/REPO
+"""
+import json, os, re, sys, time, urllib.parse, urllib.request
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+OUT = os.path.join(ROOT, "data", "covers.json")
+repo = sys.argv[1]
+token = os.environ.get("GITHUB_TOKEN", "")
+
+def get(url, headers=None):
+    req = urllib.request.Request(url, headers={"User-Agent": "family-reading-covers", **(headers or {})})
+    with urllib.request.urlopen(req, timeout=20) as r:
+        return json.loads(r.read().decode("utf-8"))
+
+def gh(path):
+    h = {"Accept": "application/vnd.github+json"}
+    if token: h["Authorization"] = f"Bearer {token}"
+    return get(f"https://api.github.com/repos/{repo}/{path}", h)
+
+def field(body, name):
+    m = re.search(rf"^### {name}\s*\n+([^\n#][^\n]*)", body or "", re.M)
+    v = m.group(1).strip() if m else ""
+    return "" if v == "_No response_" else v
+
+def clean(title):
+    return re.sub(r"\s*\([^)]*\)\s*", " ", title).strip()
+
+def google(title, author):
+    qs = [f'intitle:{clean(title)} inauthor:{author.split()[-1] if author else ""}'.strip(), f"intitle:{clean(title)}"]
+    for q in qs:
+        url = "https://www.googleapis.com/books/v1/volumes?" + urllib.parse.urlencode({"q": q, "maxResults": 10, "printType": "books"})
+        data = None
+        for attempt in range(3):
+            try:
+                data = get(url); break
+            except Exception as e:
+                print("  retry", e, flush=True); time.sleep(5 * (attempt + 1))
+        if data is None:
+            return "ERR"
+        for it in data.get("items", []):
+            v = it.get("volumeInfo", {})
+            img = (v.get("imageLinks") or {}).get("thumbnail") or (v.get("imageLinks") or {}).get("smallThumbnail")
+            t = v.get("title", "")
+            if not img or clean(title).replace(" ", "")[:4] not in t.replace(" ", ""):
+                continue
+            isbn = next((i["identifier"] for i in v.get("industryIdentifiers", []) if i.get("type") == "ISBN_13"), "")
+            return {"cover": img.replace("http://", "https://").replace("&edge=curl", ""), "isbn": isbn, "source": "google"}
+        time.sleep(1)
+    return None
+
+covers = json.load(open(OUT, encoding="utf-8")) if os.path.exists(OUT) else {}
+issues, page = [], 1
+while True:
+    batch = gh(f"issues?labels=%EB%8F%84%EC%84%9C&state=open&per_page=100&page={page}")
+    issues += [i for i in batch if "pull_request" not in i]
+    if len(batch) < 100: break
+    page += 1
+
+found = missing = errors = 0
+for i in issues:
+    key, title = str(i["number"]), i["title"]
+    manual = field(i["body"], "표지")
+    prev = covers.get(key)
+    if manual.startswith("https://"):
+        covers[key] = {"title": title, "cover": manual, "isbn": "", "source": "manual"}; continue
+    if prev and prev.get("title") == title and (prev.get("cover") or prev.get("tries", 0) >= 3):
+        continue
+    hit = google(title, field(i["body"], "저자"))
+    if hit == "ERR":
+        print(key, title, "-> 요청 실패, 다음에 다시 시도", flush=True); errors += 1
+        if errors >= 5: break
+        continue
+    if hit:
+        covers[key] = {"title": title, **hit}; found += 1
+    else:
+        covers[key] = {"title": title, "cover": "", "tries": (prev or {}).get("tries", 0) + 1}; missing += 1
+    print(key, title, "->", (hit or {}).get("cover", "없음"), flush=True)
+    time.sleep(1)
+
+live = {str(i["number"]) for i in issues}
+covers = {k: v for k, v in sorted(covers.items(), key=lambda kv: int(kv[0])) if k in live}
+json.dump(covers, open(OUT, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+print(f"새로 찾음 {found}, 못 찾음 {missing}, 전체 표지 {sum(1 for v in covers.values() if v.get('cover'))}/{len(covers)}")
