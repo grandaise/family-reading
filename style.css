@@ -177,3 +177,28 @@ textarea:focus, .fld input:focus { outline: none; border-color: var(--accent); b
 .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: color-mix(in srgb, var(--text) 88%, transparent); color: var(--bg); padding: 10px 18px; border-radius: 980px; font-size: 13.5px; font-weight: 500; z-index: 30; max-width: calc(100% - 32px); }
 @media (prefers-reduced-motion: no-preference) { .sheet { animation: rise .22s cubic-bezier(.2,.8,.2,1); } @keyframes rise { from { opacity: 0; transform: translateY(10px) scale(.99); } } }
 @media (max-width: 640px) { .actions-top .btn { padding: 6px 11px; font-size: 13px; } .acct span { display: none; } }
+
+/* 표지 */
+.cover { display: block; flex: none; width: 56px; height: 80px; border-radius: 6px; object-fit: cover; background: var(--fill); box-shadow: 0 1px 3px rgba(0,0,0,.15); }
+.cover.sm { width: 34px; height: 48px; border-radius: 4px; }
+.cover.lg { width: 96px; height: 138px; border-radius: 8px; }
+.cover.xl { width: 140px; height: 200px; border-radius: 10px; }
+.cover.ph { display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 700; font-size: 20px; background: var(--faint); }
+.cover.ph.sm { font-size: 14px; } .cover.ph.lg { font-size: 34px; } .cover.ph.xl { font-size: 48px; }
+.cover.ph.교과서 { background: linear-gradient(160deg, var(--c-t), color-mix(in srgb, var(--c-t) 60%, #000)); }
+.cover.ph.대학 { background: linear-gradient(160deg, var(--c-u), color-mix(in srgb, var(--c-u) 60%, #000)); }
+.cover.ph.미술 { background: linear-gradient(160deg, var(--c-a), color-mix(in srgb, var(--c-a) 60%, #000)); }
+.card.withcover { flex-direction: row; gap: 14px; align-items: flex-start; }
+.card.withcover .cbody { min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.hero.withcover { display: flex; gap: 22px; align-items: flex-start; }
+.hero .cbody { min-width: 0; }
+.detail { display: flex; gap: 24px; align-items: flex-start; }
+.detail .dbody { flex: 1; min-width: 0; }
+@media (max-width: 640px) {
+  .detail { flex-direction: column; gap: 16px; }
+  .hero.withcover { gap: 16px; }
+  .cover.lg { width: 76px; height: 110px; }
+
+}
+.btns:empty { display: none; }
+@media (max-width: 640px) { .row .cover.sm { order: -1; } }
