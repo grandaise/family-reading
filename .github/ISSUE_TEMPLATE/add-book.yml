@@ -1,0 +1,51 @@
+name: 새 책 추가
+description: 가족 독서 목록에 책을 한 권 추가해요.
+title: "책 제목을 적어주세요"
+labels: ["도서"]
+body:
+  - type: input
+    id: author
+    attributes:
+      label: 저자
+    validations:
+      required: true
+  - type: checkboxes
+    id: cats
+    attributes:
+      label: 분류
+      options:
+        - label: 교과서
+        - label: 대학
+        - label: 미술
+  - type: dropdown
+    id: field
+    attributes:
+      label: 분야
+      options: [한국문학, 고전문학, 시, 외국문학, 에세이, 인문·철학, 사회·역사, 과학, 예술·디자인, 기타]
+    validations:
+      required: true
+  - type: input
+    id: pages
+    attributes:
+      label: 쪽수
+      description: 숫자만 적어주세요 (예 250)
+    validations:
+      required: true
+  - type: dropdown
+    id: level
+    attributes:
+      label: 난이도
+      options: [쉬움, 보통, 도전]
+    validations:
+      required: true
+  - type: input
+    id: plan
+    attributes:
+      label: 읽을 기간
+      description: "예 2027-03-01 ~ 2027-03-14. 정하지 않았으면 선택 이라고 적어주세요."
+      value: 선택
+  - type: textarea
+    id: memo
+    attributes:
+      label: 메모
+      description: 추천 이유 등 (선택)
