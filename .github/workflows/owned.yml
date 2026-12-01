@@ -1,0 +1,30 @@
+name: 보유 도서 반영
+on:
+  issues:
+    types: [opened]
+permissions:
+  contents: read
+  issues: write
+concurrency:
+  group: owned
+  cancel-in-progress: false
+jobs:
+  owned:
+    if: github.event.issue.title == '보유 도서 업데이트' && contains(fromJSON('["OWNER","COLLABORATOR","MEMBER"]'), github.event.issue.author_association)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: 라벨 반영
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          BODY: ${{ github.event.issue.body }}
+        run: python3 scripts/sync_owned.py ${{ github.repository }} "$BODY"
+      - name: 결과 남기고 닫기
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          N: ${{ github.event.issue.number }}
+        run: |
+          [ -f owned_summary.md ] || echo "반영하지 못했어요. Actions 기록을 확인해 주세요." > owned_summary.md
+          gh issue comment "$N" --repo "${{ github.repository }}" --body-file owned_summary.md
+          gh issue close "$N" --repo "${{ github.repository }}"

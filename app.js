@@ -52,6 +52,7 @@
       level: f["난이도"] || "", memo: f["메모"] || "",
       start: m ? m[1] : null, end: m ? m[2] : null, core: !!m,
       status: labels.includes("다 읽음") ? "done" : labels.includes("읽는 중") ? "reading" : "todo",
+      owned: labels.includes("보유"),
     };
   }
   async function fetchJSON(url) {
@@ -92,9 +93,27 @@
   const fmt = d => d ? `${+d.slice(5, 7)}/${+d.slice(8, 10)}` : "";
   function chips(b) {
     const st = b.status === "done" ? '<span class="chip done">다 읽음</span>' : b.status === "reading" ? '<span class="chip reading">읽는 중</span>' : "";
-    return `<div class="chips">${st}${b.cats.map(c => `<span class="chip cat ${esc(c)}">${esc(c)}</span>`).join("")}
+    const own = isOwned(b) ? '<span class="chip own">보유</span>' : "";
+    return `<div class="chips">${st}${own}${b.cats.map(c => `<span class="chip cat ${esc(c)}">${esc(c)}</span>`).join("")}
       ${b.level ? `<span class="chip">${esc(b.level)}</span>` : ""}${b.pages ? `<span class="chip">${b.pages}쪽</span>` : ""}</div>`;
   }
+  // ---------- 보유 도서 ----------
+  // 체크는 먼저 이 기기에 저장하고, "가족과 공유"를 누르면 GitHub에 반영(라벨 '보유')한다.
+  const OWN_KEY = "fr-owned-draft-v1";
+  let ownDraft = {};
+  try { ownDraft = JSON.parse(localStorage.getItem(OWN_KEY) || "{}"); } catch (e) { ownDraft = {}; }
+  const saveDraft = () => { try { localStorage.setItem(OWN_KEY, JSON.stringify(ownDraft)); } catch (e) { } };
+  const isOwned = b => (b.n in ownDraft ? ownDraft[b.n] : b.owned);
+  function pruneDraft() { // GitHub에 이미 반영된 체크는 지운다
+    for (const k of Object.keys(ownDraft)) { const b = books.find(x => String(x.n) === k); if (!b || b.owned === ownDraft[k]) delete ownDraft[k]; }
+    saveDraft();
+  }
+  const pendingOwn = () => Object.keys(ownDraft).length;
+  function shareOwnedUrl() {
+    const nums = books.filter(isOwned).map(b => b.n).sort((a, b) => a - b).join(", ");
+    return `${GH}/issues/new?template=owned.yml&title=${encodeURIComponent("보유 도서 업데이트")}&owned=${encodeURIComponent(nums || "없음")}`;
+  }
+
   // ---------- 표지 ----------
   const coverOf = b => (covers[b.n] && covers[b.n].cover) || localCovers[b.n] || "";
   const initial = b => esc(b.title.replace(/^[^가-힣A-Za-z0-9]+/, "").slice(0, 1));
@@ -172,7 +191,12 @@
 
   function viewPlan() {
     const core = books.filter(b => b.core).sort(byStart);
-    let h = `<p class="note">2주에 1권 기준이에요. 시험 기간에는 얇은 책, 방학에는 두꺼운 책을 넣었어요. 날짜를 바꾸려면 책 화면에서 "책 정보 수정"을 눌러 "읽을 기간"을 고치면 돼요.</p>`;
+    const first = core[0], last = core[core.length - 1];
+    let h = `<div class="panel-card planhead"><div><div class="sub">시작일</div><b class="big">${first ? first.start : "-"}</b></div>
+      <div><div class="sub">마지막 핵심 도서</div><b class="big">${last ? last.end : "-"}</b></div>
+      <div><div class="sub">핵심 도서</div><b class="big">${core.length}권</b></div><span class="spacer"></span>
+      <a class="btn primary" href="${GH}/issues/new?template=reschedule.yml" target="_blank" rel="noopener">시작일 바꾸기</a></div>
+      <p class="note">2주에 1권 기준이에요. 시험 기간에는 얇은 책, 방학에는 두꺼운 책을 넣었어요. "시작일 바꾸기"에서 날짜를 적고 등록하면 1~2분 안에 전체 일정이 그 날짜에 맞춰 다시 짜여요 (다 읽은 책은 그대로).</p>`;
     let g = "", mon = "";
     for (const b of core) {
       const gg = grade(b.start);
@@ -187,7 +211,19 @@
     $app.innerHTML = h;
   }
 
-  const F = { q: "", cat: "", level: "", size: "", status: "" };
+  const F = { q: "", cat: "", level: "", size: "", status: "", own: "" };
+  const ownCard = b => `<div class="card withcover owncard">
+      <a class="cardlink" href="#/book/${b.n}">${thumb(b)}<div class="cbody"><h3>${esc(b.title)}</h3><div class="meta">${esc(b.author)} · ${esc(b.field)}${b.start ? ` · ${fmt(b.start)}~${fmt(b.end)}` : ""}</div>${chips(b)}</div></a>
+      <label class="owncheck" title="집에 있는 책"><input type="checkbox" data-own="${b.n}" ${isOwned(b) ? "checked" : ""}><span>보유</span></label></div>`;
+  function renderOwnBar() {
+    const bar = document.getElementById("ownbar"); if (!bar) return;
+    const n = pendingOwn(), total = books.filter(isOwned).length;
+    bar.innerHTML = n ? `<span><b>보유 도서 ${n}권</b> 변경됨 · 이 기기에만 저장돼 있어요</span><span class="spacer"></span>
+        <button class="btn" type="button" id="ownUndo">되돌리기</button><a class="btn primary" id="ownShare" href="${shareOwnedUrl()}" target="_blank" rel="noopener">가족과 공유</a>`
+      : `<span class="muted">보유 도서 ${total}권 · 카드의 "보유"를 체크하고 "가족과 공유"를 누르면 가족 모두에게 반영돼요.</span>`;
+    bar.classList.toggle("pending", !!n);
+    const u = document.getElementById("ownUndo"); if (u) u.onclick = () => { ownDraft = {}; saveDraft(); viewAll(); };
+  }
   function viewAll() {
     const sel = (k, opts) => `<select data-k="${k}">${opts.map(([v, l]) => `<option value="${v}" ${F[k] === v ? "selected" : ""}>${l}</option>`).join("")}</select>`;
     $app.innerHTML = `<div class="filters">
@@ -196,14 +232,23 @@
       ${sel("level", [["", "난이도 전체"], ["쉬움", "쉬움"], ["보통", "보통"], ["도전", "도전"]])}
       ${sel("size", [["", "분량 전체"], ["얇음", "얇음 (~200쪽)"], ["보통", "보통 (~400쪽)"], ["두꺼움", "두꺼움 (400쪽~)"]])}
       ${sel("status", [["", "상태 전체"], ["todo", "안 읽음"], ["reading", "읽는 중"], ["done", "다 읽음"]])}
+      ${sel("own", [["", "보유 전체"], ["yes", "보유"], ["no", "미보유"]])}
       <a class="btn" href="${GH}/issues/new?template=add-book.yml" target="_blank" rel="noopener">+ 새 책 추가</a>
-    </div><div id="list"></div>`;
+    </div><div class="ownbar" id="ownbar"></div><div id="list"></div>`;
     const draw = () => {
       const q = F.q.trim().toLowerCase();
       const list = books.filter(b => (!q || (b.title + b.author).toLowerCase().includes(q)) && (!F.cat || b.cats.includes(F.cat))
-        && (!F.level || b.level === F.level) && (!F.size || b.size === F.size) && (!F.status || b.status === F.status))
+        && (!F.level || b.level === F.level) && (!F.size || b.size === F.size) && (!F.status || b.status === F.status)
+        && (!F.own || (F.own === "yes") === isOwned(b)))
         .sort((a, b) => a.title.localeCompare(b.title, "ko"));
-      document.getElementById("list").innerHTML = `<p class="muted">${list.length}권</p><div class="grid">${list.map(card).join("")}</div>`;
+      document.getElementById("list").innerHTML = `<p class="muted">${list.length}권</p><div class="grid">${list.map(ownCard).join("")}</div>`;
+      document.querySelectorAll("[data-own]").forEach(cb => cb.onchange = () => {
+        const b = books.find(x => x.n === +cb.dataset.own);
+        if (cb.checked === b.owned) delete ownDraft[b.n]; else ownDraft[b.n] = cb.checked;
+        saveDraft(); renderOwnBar();
+        const ch = cb.closest(".owncard").querySelector(".chips"); ch.outerHTML = chips(b);
+      });
+      renderOwnBar();
     };
     $app.querySelectorAll("[data-k]").forEach(el => el.addEventListener("input", () => { F[el.dataset.k] = el.value; draw(); }));
     draw();
@@ -252,6 +297,8 @@
     <h2>책 추가 · 수정 · 삭제</h2><ul>
       <li><b>추가:</b> <a href="${GH}/issues/new?template=add-book.yml" target="_blank" rel="noopener">새 책 추가</a> 양식을 채워요.</li>
       <li><b>수정:</b> 책의 GitHub 화면에서 본문 오른쪽 위 <b>···</b> → <b>Edit</b>을 눌러 저자, 쪽수, 읽을 기간 등을 고쳐요. <code>### 제목</code> 줄은 그대로 두세요.</li>
+      <li><b>보유 도서:</b> 전체 목록에서 카드의 <b>보유</b>를 체크한 뒤 위쪽 <b>가족과 공유</b>를 누르고 GitHub에서 등록하면, 1분 안에 가족 모두의 화면에 반영돼요.</li>
+      <li><b>일정 시작일:</b> 3년 일정 탭의 <b>시작일 바꾸기</b>에서 날짜를 적고 등록하면 일정 전체가 다시 짜여요.</li>
       <li><b>표지:</b> 표지가 없거나 다른 책이면, 책의 GitHub 본문을 Edit해서 맨 아래에 <code>### 표지</code> 줄과 이미지 주소(https://...)를 적어주세요. 하루 안에 반영돼요. 책 화면에는 밀리의 서재·리디셀렉트·YES24 버튼이 항상 있어요.</li>
       <li><b>삭제:</b> 책의 GitHub 화면 아래 <b>Close issue</b>를 누르면 목록에서 빠져요. 다시 열면 돌아와요.</li></ul>
     <h2>가족 연결</h2><p>GitHub 계정만 있으면 누구나 독후 정리와 댓글을 쓸 수 있어요. 읽음 표시와 책 메모까지 바꾸려면 저장소 <a href="${GH}/settings/access" target="_blank" rel="noopener">Settings → Collaborators</a>에서 가족의 GitHub 아이디를 초대해 주세요.</p>
@@ -272,7 +319,7 @@
     try {
       const at = await load(force);
       document.getElementById("updated").textContent = `업데이트 ${new Date(at).toLocaleTimeString("ko-KR", { timeStyle: "short" })}`;
-      renderProgress(); route();
+      pruneDraft(); renderProgress(); route();
     } catch (e) {
       $app.innerHTML = `<p class="notice">${esc(e.message)}</p><p><a href="${GH}/issues">GitHub에서 목록 보기</a></p>`;
     }
