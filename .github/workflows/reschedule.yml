@@ -1,0 +1,56 @@
+name: 일정 다시 짜기
+on:
+  issues:
+    types: [opened]
+  workflow_dispatch:
+    inputs:
+      start:
+        description: "시작일 (예 2026-12-05)"
+        required: true
+permissions:
+  contents: read
+  issues: write
+concurrency:
+  group: reschedule
+  cancel-in-progress: false
+jobs:
+  reschedule:
+    if: github.event_name == 'workflow_dispatch' || (github.event.issue.title == '일정 시작일 변경' && contains(fromJSON('["OWNER","COLLABORATOR","MEMBER"]'), github.event.issue.author_association))
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: 시작일 읽기
+        id: start
+        env:
+          BODY: ${{ github.event.issue.body }}
+          INPUT: ${{ github.event.inputs.start }}
+        run: |
+          if [ -n "$INPUT" ]; then S="$INPUT"; else
+            S=$(printf '%s' "$BODY" | python3 -c "import re,sys;b=sys.stdin.read();m=re.search(r'(\d{4})[-./ ]\s*(\d{1,2})[-./ ]\s*(\d{1,2})',b);print(f'{m[1]}-{int(m[2]):02d}-{int(m[3]):02d}' if m else '')")
+          fi
+          echo "start=$S" >> "$GITHUB_OUTPUT"
+      - name: 일정 다시 짜기
+        id: run
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set +e
+          python3 scripts/reschedule.py ${{ github.repository }} "${{ steps.start.outputs.start }}" > out.txt 2> err.txt
+          code=$?
+          cat out.txt err.txt
+          if [ $code -ne 0 ]; then printf '일정을 바꾸지 못했어요.\n\n%s\n' "$(tail -3 err.txt)" > reschedule_summary.md; fi
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+      - name: 결과 남기고 닫기
+        if: github.event_name == 'issues'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          N: ${{ github.event.issue.number }}
+        run: |
+          gh issue comment "$N" --repo "${{ github.repository }}" --body-file reschedule_summary.md
+          gh issue close "$N" --repo "${{ github.repository }}"
+      - name: 실패 표시
+        if: steps.run.outputs.code != '0'
+        run: exit 1

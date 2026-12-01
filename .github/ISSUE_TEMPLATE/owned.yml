@@ -1,0 +1,15 @@
+name: 보유 도서 반영
+description: 사이트 전체 목록에서 체크한 보유 도서를 가족 모두에게 반영해요. (사이트의 "가족과 공유" 버튼으로 열어주세요)
+title: "보유 도서 업데이트"
+labels: ["보유 업데이트"]
+body:
+  - type: markdown
+    attributes:
+      value: "아래 번호는 사이트에서 자동으로 채워져요. 그대로 **Submit new issue**를 누르면 1분 안에 반영되고 이 글은 자동으로 닫혀요."
+  - type: textarea
+    id: owned
+    attributes:
+      label: 보유 도서
+      description: 집에 있는 책의 번호 (쉼표로 구분)
+    validations:
+      required: false

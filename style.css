@@ -202,3 +202,19 @@ textarea:focus, .fld input:focus { outline: none; border-color: var(--accent); b
 }
 .btns:empty { display: none; }
 @media (max-width: 640px) { .row .cover.sm { order: -1; } }
+
+/* 보유 도서 · 일정 머리 */
+.chip.own { background: var(--accent-soft); color: var(--accent); }
+.owncard { position: relative; padding: 0; }
+.owncard .cardlink { display: flex; gap: 14px; align-items: flex-start; padding: 14px 16px; padding-right: 76px; color: inherit; flex: 1; min-width: 0; }
+.owncard .cardlink:hover { text-decoration: none; }
+.owncard:hover { border-color: var(--accent); }
+.owncheck { position: absolute; top: 12px; right: 12px; display: inline-flex; align-items: center; gap: 5px; font-size: 12.5px; font-weight: 600; color: var(--muted); background: var(--fill-2); padding: 4px 10px 4px 8px; border-radius: 980px; cursor: pointer; }
+.owncheck input { accent-color: var(--accent); width: 16px; height: 16px; margin: 0; }
+.owncheck:has(input:checked) { background: var(--accent-soft); color: var(--accent); }
+.ownbar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 12px 16px; border-radius: 14px; background: var(--fill-2); font-size: 13.5px; margin-bottom: 14px; }
+.ownbar.pending { position: sticky; top: 70px; z-index: 4; background: var(--card); box-shadow: var(--shadow), 0 0 0 2px var(--accent); }
+.planhead { display: flex; align-items: center; gap: 28px; flex-wrap: wrap; margin-bottom: 16px; }
+.planhead .big { font-size: 22px; font-weight: 600; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+@media (max-width: 900px) { .ownbar.pending { top: 110px; } }
+@media (max-width: 640px) { .planhead { gap: 16px; } .planhead .btn { width: 100%; text-align: center; } .ownbar.pending { top: 104px; } }
