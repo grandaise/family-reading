@@ -83,7 +83,7 @@
   const fmt = d => d ? `${+d.slice(5, 7)}/${+d.slice(8, 10)}` : "";
   function chips(b) {
     const st = b.status === "done" ? '<span class="chip done">다 읽음</span>' : b.status === "reading" ? '<span class="chip reading">읽는 중</span>' : "";
-    return `<div class="chips">${st}${b.cats.map(c => `<span class="chip ${esc(c)}">${esc(c)}</span>`).join("")}
+    return `<div class="chips">${st}${b.cats.map(c => `<span class="chip cat ${esc(c)}">${esc(c)}</span>`).join("")}
       ${b.level ? `<span class="chip">${esc(b.level)}</span>` : ""}${b.pages ? `<span class="chip">${b.pages}쪽</span>` : ""}</div>`;
   }
   const card = b => `<a class="card" href="#/book/${b.n}"><h3>${esc(b.title)}</h3><div class="meta">${esc(b.author)} · ${esc(b.field)}${b.start ? ` · ${fmt(b.start)}~${fmt(b.end)}` : ""}</div>${chips(b)}</a>`;
@@ -98,8 +98,7 @@
     const core = books.filter(b => b.core), done = books.filter(b => b.status === "done");
     const coreDone = core.filter(b => b.status === "done").length;
     const pct = core.length ? Math.round(coreDone / core.length * 100) : 0;
-    document.getElementById("progress").innerHTML =
-      `핵심 도서 ${coreDone} / ${core.length}권 · 전체 ${done.length}권 읽음<div class="bar"><i style="width:${pct}%"></i></div>`;
+    document.getElementById("progress").textContent = `핵심 ${coreDone}/${core.length}권 · ${pct}%`;
   }
 
   // ---------- 화면 ----------
@@ -110,30 +109,37 @@
     const current = core.find(b => b.start <= t && t <= b.end) || core.find(b => b.start > t);
     const upcoming = core.filter(b => b.start > (current ? current.start : t) && b.status !== "done").slice(0, 4);
     const behind = core.filter(b => b.end < t && b.status !== "done");
-    let h = "";
+    const coreDone = core.filter(b => b.status === "done").length;
+    const pct = core.length ? Math.round(coreDone / core.length * 100) : 0;
+    let h = `<div class="stats">
+      <a class="stat" href="#/plan">핵심 도서 진행 <b>${coreDone}<span class="sub"> / ${core.length}</span></b><span class="prog"><i style="width:${pct}%"></i></span></a>
+      <a class="stat ok" href="#/all">다 읽은 책 <b>${books.filter(b => b.status === "done").length}</b></a>
+      <a class="stat reading" href="#/all">읽는 중 <b>${reading.length}</b></a>
+      <a class="stat ${behind.length ? "late" : ""}" href="#/plan">밀린 책 <b>${behind.length}</b></a></div>`;
     if (current) {
       const notStarted = current.start > t;
-      h += `<div class="hero"><div class="muted">${notStarted ? `첫 책 · ${current.start} 시작` : `이번 차례 · ${grade(current.start)} · ${fmt(current.start)} ~ ${fmt(current.end)}`}</div>
+      h += `<div class="hero"><div class="eyebrow">${notStarted ? `첫 책 · ${current.start} 시작` : `이번 차례 · ${grade(current.start)} · ${fmt(current.start)} ~ ${fmt(current.end)}`}</div>
         <h1>${esc(current.title)}</h1><div>${esc(current.author)} · ${esc(current.field)}</div>${chips(current)}
         <div class="btns"><a class="btn primary" href="#/book/${current.n}">책 보기 · 독후 정리</a></div></div>`;
     }
     if (reading.length) h += `<h2>읽는 중</h2><div class="grid">${reading.map(card).join("")}</div>`;
-    if (behind.length) h += `<h2>밀린 책 (${behind.length})</h2><p class="muted">일정이 지났지만 아직 "다 읽음"이 아닌 책이에요.</p>${behind.slice(0, 5).map(row).join("")}`;
-    if (upcoming.length) h += `<h2>다음 책</h2>${upcoming.map(row).join("")}`;
-    $app.innerHTML = h || `<p>아직 책이 없어요. <a href="#/help">사용법</a>을 봐주세요.</p>`;
+    if (behind.length) h += `<h2>밀린 책 (${behind.length})</h2><p class="muted">일정이 지났지만 아직 "다 읽음"이 아닌 책이에요.</p><div class="list">${behind.slice(0, 5).map(row).join("")}</div>`;
+    if (upcoming.length) h += `<h2>다음 책</h2><div class="list">${upcoming.map(row).join("")}</div>`;
+    $app.innerHTML = core.length ? h : `<p>아직 책이 없어요. <a href="#/help">사용법</a>을 봐주세요.</p>`;
   }
 
   function viewPlan() {
     const core = books.filter(b => b.core).sort(byStart);
-    let h = `<p class="muted">2주에 1권 기준이에요. 시험 기간에는 얇은 책, 방학에는 두꺼운 책을 넣었어요. 날짜를 바꾸려면 책 화면에서 "책 정보 수정"을 눌러 "읽을 기간"을 고치면 돼요.</p>`;
+    let h = `<p class="note">2주에 1권 기준이에요. 시험 기간에는 얇은 책, 방학에는 두꺼운 책을 넣었어요. 날짜를 바꾸려면 책 화면에서 "책 정보 수정"을 눌러 "읽을 기간"을 고치면 돼요.</p>`;
     let g = "", mon = "";
     for (const b of core) {
       const gg = grade(b.start);
-      if (gg !== g) { h += `<h2>${gg}</h2>`; g = gg; mon = ""; }
+      if (gg !== g) { h += `${g ? "</div>" : ""}<h2>${gg}</h2><div class="list">`; g = gg; mon = ""; }
       const m = b.start.slice(0, 7);
       if (m !== mon) { h += `<div class="month">${m.slice(0, 4)}년 ${+m.slice(5)}월</div>`; mon = m; }
       h += row(b);
     }
+    if (g) h += "</div>";
     const opt = books.filter(b => !b.core);
     h += `<h2>선택 도서 (${opt.length})</h2><p class="muted">일정에 여유가 있을 때 골라 읽는 책이에요.</p><div class="grid">${opt.map(card).join("")}</div>`;
     $app.innerHTML = h;
@@ -165,7 +171,7 @@
     const b = books.find(x => x.n === n);
     if (!b) { $app.innerHTML = `<p>이 책을 찾지 못했어요. 목록에서 삭제됐을 수 있어요. <a href="#/all">전체 목록</a></p>`; return; }
     $app.innerHTML = `<p><a href="javascript:history.back()">← 뒤로</a></p>
-      <h1>${esc(b.title)}</h1>${chips(b)}
+      <div class="panel-card"><h1>${esc(b.title)}</h1>${chips(b)}
       <dl class="info"><dt>저자</dt><dd>${esc(b.author)}</dd><dt>분야</dt><dd>${esc(b.field)}</dd>
       <dt>분량</dt><dd>${b.pages ? `약 ${b.pages}쪽 (${b.size})` : "-"}</dd><dt>난이도</dt><dd>${esc(b.level) || "-"}</dd>
       <dt>읽을 기간</dt><dd>${b.start ? `${b.start} ~ ${b.end} (${grade(b.start)})` : "선택 도서"}</dd>
@@ -176,7 +182,7 @@
         <a class="btn" href="${b.url}" target="_blank" rel="noopener">책 정보 수정 · 삭제</a>
       </div>
       <details><summary>독후 정리 양식 (복사해서 댓글에 붙여 쓰세요)</summary><pre class="tpl">${esc(TEMPLATE)}</pre>
-      <button class="btn" id="copy">양식 복사</button></details>
+      <button class="btn" id="copy">양식 복사</button></details></div>
       <h2>독후 정리와 가족 대화 (${b.comments})</h2><div id="cm"><p class="muted">불러오는 중…</p></div>`;
     document.getElementById("copy").onclick = async e => { try { await navigator.clipboard.writeText(TEMPLATE); e.target.textContent = "복사했어요"; } catch (_) { } };
     const cm = document.getElementById("cm");
@@ -189,7 +195,7 @@
   }
 
   function viewHelp() {
-    $app.innerHTML = `<h1>사용법</h1>
+    $app.innerHTML = `<div class="panel-card help"><h1>사용법</h1>
     <p>이 사이트는 GitHub 저장소 <a href="${GH}">${OWNER}/${REPO}</a>의 이슈를 읽어서 보여줘요. 책 한 권이 이슈 하나예요. 글을 쓰거나 고칠 때는 GitHub에 로그인해야 해요 (휴대폰은 GitHub 앱이 편해요).</p>
     <h2>독후 정리 쓰기</h2><p>책 화면에서 <b>독후 정리 · 댓글 쓰기</b>를 누르고, 아래 양식을 붙여 넣어 채우면 돼요. 엄마·아빠는 같은 곳에 댓글로 질문이나 생각을 남겨주세요.</p><pre class="tpl">${esc(TEMPLATE)}</pre>
     <h2>읽는 중 · 다 읽음 표시</h2><p>책의 GitHub 화면 오른쪽(휴대폰은 아래쪽) <b>Labels</b>에서 "읽는 중" 또는 "다 읽음"을 고르세요.</p>
@@ -198,14 +204,14 @@
       <li><b>수정:</b> 책의 GitHub 화면에서 본문 오른쪽 위 <b>···</b> → <b>Edit</b>을 눌러 저자, 쪽수, 읽을 기간 등을 고쳐요. <code>### 제목</code> 줄은 그대로 두세요.</li>
       <li><b>삭제:</b> 책의 GitHub 화면 아래 <b>Close issue</b>를 누르면 목록에서 빠져요. 다시 열면 돌아와요.</li></ul>
     <h2>가족 연결</h2><p>저장소 <a href="${GH}/settings/access" target="_blank" rel="noopener">Settings → Collaborators</a>에서 가족의 GitHub 아이디를 초대하면 함께 글을 쓰고 상태를 바꿀 수 있어요.</p>
-    <p class="muted">화면은 5분마다 새로 불러와요. 바로 보려면 아래 "새로고침"을 누르세요.</p>`;
+    <p class="muted">화면은 5분마다 새로 불러와요. 바로 보려면 아래 "새로고침"을 누르세요.</p></div>`;
   }
 
   // ---------- 라우팅 ----------
   function route() {
     const h = location.hash.replace(/^#\/?/, "");
     const tab = h.startsWith("plan") ? "plan" : h.startsWith("all") ? "all" : h.startsWith("help") ? "help" : h.startsWith("book") ? "" : "now";
-    document.querySelectorAll(".tabs a").forEach(a => a.classList.toggle("on", a.dataset.tab === tab));
+    document.querySelectorAll(".tabs .tab").forEach(a => a.classList.toggle("on", a.dataset.tab === tab));
     const m = h.match(/^book\/(\d+)/);
     if (m) return viewBook(+m[1]);
     ({ now: viewNow, plan: viewPlan, all: viewAll, help: viewHelp })[tab]();
@@ -220,6 +226,7 @@
       $app.innerHTML = `<p class="notice">${esc(e.message)}</p><p><a href="${GH}/issues">GitHub에서 목록 보기</a></p>`;
     }
   }
+  document.getElementById("addBook").href = `${GH}/issues/new?template=add-book.yml`;
   window.addEventListener("hashchange", route);
   document.getElementById("refresh").onclick = () => start(true);
   start(false);

@@ -5,21 +5,24 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>우리 가족 독서실</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <header class="top">
   <div class="wrap">
-    <a href="#/" class="brand">우리 가족 독서실</a>
-    <div id="progress" class="progress" aria-live="polite"></div>
+    <a href="#/" class="brand">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="currentColor"/><path d="M8 10.5c2.6-1 5.3-.9 8 .6v12c-2.7-1.5-5.4-1.6-8-.6z" fill="#fff"/><path d="M24 10.5c-2.6-1-5.3-.9-8 .6v12c2.7-1.5 5.4-1.6 8-.6z" fill="#fff" fill-opacity=".75"/></svg>
+      <span>우리 가족 독서실</span><small id="progress"></small>
+    </a>
+    <nav class="tabs" aria-label="보기">
+      <a class="tab" href="#/" data-tab="now">지금</a>
+      <a class="tab" href="#/plan" data-tab="plan">3년 일정</a>
+      <a class="tab" href="#/all" data-tab="all">전체 목록</a>
+      <a class="tab" href="#/help" data-tab="help">사용법</a>
+    </nav>
+    <div class="actions-top"><a class="btn primary" id="addBook" target="_blank" rel="noopener">+ 새 책</a></div>
   </div>
-  <nav class="tabs wrap" aria-label="메뉴">
-    <a href="#/" data-tab="now">지금</a>
-    <a href="#/plan" data-tab="plan">3년 일정</a>
-    <a href="#/all" data-tab="all">전체 목록</a>
-    <a href="#/help" data-tab="help">사용법</a>
-  </nav>
 </header>
 <main id="app" class="wrap"><p class="muted">불러오는 중…</p></main>
 <footer class="wrap foot">
