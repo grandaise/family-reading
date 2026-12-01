@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>우리 가족 독서실</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <a href="#/" class="brand">우리 가족 독서실</a>
+    <div id="progress" class="progress" aria-live="polite"></div>
+  </div>
+  <nav class="tabs wrap" aria-label="메뉴">
+    <a href="#/" data-tab="now">지금</a>
+    <a href="#/plan" data-tab="plan">3년 일정</a>
+    <a href="#/all" data-tab="all">전체 목록</a>
+    <a href="#/help" data-tab="help">사용법</a>
+  </nav>
+</header>
+<main id="app" class="wrap"><p class="muted">불러오는 중…</p></main>
+<footer class="wrap foot">
+  <button id="refresh" class="link">새로고침</button>
+  <span id="updated" class="muted"></span>
+</footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/marked.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.1.6/purify.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
