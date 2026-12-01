@@ -25,6 +25,7 @@ jobs:
       - name: 표지 찾기
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          KAKAO_REST_KEY: ${{ secrets.KAKAO_REST_KEY }}
         run: python3 scripts/fetch_covers.py ${{ github.repository }}
       - name: 바뀐 내용 저장
         run: |
