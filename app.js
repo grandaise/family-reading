@@ -76,7 +76,7 @@
   const today = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10); // 한국 시간
   function grade(d) {
     if (!d) return "선택 도서";
-    if (d < "2027-03-01") return "입학 전 겨울방학";
+    if (d < "2027-03-01") return "입학 전";
     if (d < "2028-03-01") return "고1"; if (d < "2029-03-01") return "고2"; return "고3";
   }
   const md = t => (window.marked && window.DOMPurify) ? DOMPurify.sanitize(marked.parse(t || "")) : `<p>${esc(t).replace(/\n/g, "<br>")}</p>`;

@@ -8,8 +8,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 P = os.path.join(ROOT, "data", "books.json")
 books = json.load(open(P, encoding="utf-8"))
 
-START, END = dt.date(2027, 1, 4), dt.date(2029, 10, 28)
-BUDGET = 132  # 주. 고3 2학기는 수능 준비로 비워 둔다.
+START, END = dt.date(2026, 12, 5), dt.date(2029, 10, 28)
+BUDGET = 136  # 주. 2026-12-05 시작, 고3 2학기는 수능 준비로 비워 둔다.
 
 # 분류별로 꼭 넣을 대표 도서 (나머지는 점수로 채운다)
 MUST = {
