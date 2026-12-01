@@ -55,6 +55,7 @@
     if (!r.ok) throw new Error(r.status === 403 ? "GitHub 요청 한도를 넘었어요. 잠시 뒤 다시 열어주세요." : `GitHub 응답 오류 (${r.status})`);
     return r.json();
   }
+
   async function load(force) {
     const c = store(true);
     if (!force && c && Date.now() - c.at < TTL) { books = c.books; return c.at; }
@@ -92,6 +93,11 @@
     return `<a class="row ${b.end && b.end < t ? "past" : ""} ${b.status === "done" ? "isdone" : ""}" href="#/book/${b.n}">
       <span class="d">${fmt(b.start)} ~ ${fmt(b.end)}</span><span class="t"><b>${esc(b.title)}</b><span class="muted">${esc(b.author)}</span></span>${chips(b)}</a>`;
   };
+  let toastT;
+  function toast(msg) {
+    const r = document.getElementById("toastRoot");
+    r.innerHTML = `<div class="toast" role="status">${esc(msg)}</div>`; clearTimeout(toastT); toastT = setTimeout(() => r.innerHTML = "", 2800);
+  }
   const byStart = (a, b) => (a.start || "9").localeCompare(b.start || "9");
 
   function renderProgress() {
@@ -176,34 +182,37 @@
       <dt>분량</dt><dd>${b.pages ? `약 ${b.pages}쪽 (${b.size})` : "-"}</dd><dt>난이도</dt><dd>${esc(b.level) || "-"}</dd>
       <dt>읽을 기간</dt><dd>${b.start ? `${b.start} ~ ${b.end} (${grade(b.start)})` : "선택 도서"}</dd>
       ${b.memo ? `<dt>메모</dt><dd>${esc(b.memo)}</dd>` : ""}</dl>
-      <div class="btns">
-        <a class="btn primary" href="${b.url}#new_comment_field" target="_blank" rel="noopener">독후 정리 · 댓글 쓰기</a>
-        <a class="btn" href="${b.url}" target="_blank" rel="noopener">읽는 중 / 다 읽음 표시</a>
-        <a class="btn" href="${b.url}" target="_blank" rel="noopener">책 정보 수정 · 삭제</a>
-      </div>
-      <details><summary>독후 정리 양식 (복사해서 댓글에 붙여 쓰세요)</summary><pre class="tpl">${esc(TEMPLATE)}</pre>
-      <button class="btn" id="copy">양식 복사</button></details></div>
-      <h2>독후 정리와 가족 대화 (${b.comments})</h2><div id="cm"><p class="muted">불러오는 중…</p></div>`;
-    document.getElementById("copy").onclick = async e => { try { await navigator.clipboard.writeText(TEMPLATE); e.target.textContent = "복사했어요"; } catch (_) { } };
-    const cm = document.getElementById("cm");
-    if (!b.comments) { cm.innerHTML = `<p class="muted">아직 글이 없어요. 다 읽고 첫 독후 정리를 남겨보세요.</p>`; return; }
-    try {
-      const list = await fetchJSON(`${API}/issues/${n}/comments?per_page=100`);
-      cm.innerHTML = list.map(c => `<div class="comment"><div class="who"><b>${esc(c.user.login)}</b> · ${new Date(c.created_at).toLocaleString("ko-KR", { dateStyle: "medium", timeStyle: "short" })}</div>
-        ${md(c.body)}</div>`).join("");
-    } catch (e) { cm.innerHTML = `<p class="notice">${esc(e.message)} <a href="${b.url}" target="_blank" rel="noopener">GitHub에서 보기</a></p>`; }
+      <div class="btns"><a class="btn" href="${b.url}" target="_blank" rel="noopener">읽음 표시 · 메모 · 책 정보 수정 (GitHub)</a></div></div>
+      <h2>독후 정리와 가족 대화</h2>
+      <div class="panel-card composer">
+        <p class="sub" style="margin:0">아래 칸에서 <b>Sign in with GitHub</b>를 한 번 누르면 바로 쓸 수 있어요. 양식이 필요하면 복사해서 붙여 넣으세요.</p>
+        <div class="btns tight"><button class="btn" type="button" id="copy">독후 정리 양식 복사</button></div>
+        <div id="cm"><p class="muted">댓글창을 불러오는 중…</p></div>
+      </div>`;
+    document.getElementById("copy").onclick = async e => {
+      try { await navigator.clipboard.writeText(TEMPLATE); toast("양식을 복사했어요. 댓글 칸에 붙여 넣으세요."); } catch (_) { toast("복사하지 못했어요. 사용법 탭의 양식을 써주세요."); }
+    };
+    // GitHub 로그인 댓글창 (utterances): 이 책의 이슈 댓글을 그대로 보여주고 쓰게 해준다
+    const dark = window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches;
+    const sc = document.createElement("script");
+    sc.src = "https://utteranc.es/client.js"; sc.async = true; sc.crossOrigin = "anonymous";
+    sc.setAttribute("repo", `${OWNER}/${REPO}`);
+    sc.setAttribute("issue-number", String(n));
+    sc.setAttribute("theme", dark ? "github-dark" : "github-light");
+    sc.onerror = () => { document.getElementById("cm").innerHTML = `<p class="notice">댓글창을 불러오지 못했어요. <a href="${b.url}" target="_blank" rel="noopener">GitHub에서 쓰기</a></p>`; };
+    const cm = document.getElementById("cm"); cm.innerHTML = ""; cm.appendChild(sc);
   }
 
   function viewHelp() {
     $app.innerHTML = `<div class="panel-card help"><h1>사용법</h1>
-    <p>이 사이트는 GitHub 저장소 <a href="${GH}">${OWNER}/${REPO}</a>의 이슈를 읽어서 보여줘요. 책 한 권이 이슈 하나예요. 글을 쓰거나 고칠 때는 GitHub에 로그인해야 해요 (휴대폰은 GitHub 앱이 편해요).</p>
-    <h2>독후 정리 쓰기</h2><p>책 화면에서 <b>독후 정리 · 댓글 쓰기</b>를 누르고, 아래 양식을 붙여 넣어 채우면 돼요. 엄마·아빠는 같은 곳에 댓글로 질문이나 생각을 남겨주세요.</p><pre class="tpl">${esc(TEMPLATE)}</pre>
-    <h2>읽는 중 · 다 읽음 표시</h2><p>책의 GitHub 화면 오른쪽(휴대폰은 아래쪽) <b>Labels</b>에서 "읽는 중" 또는 "다 읽음"을 고르세요.</p>
+    <p>이 사이트는 GitHub 저장소 <a href="${GH}">${OWNER}/${REPO}</a>에 기록을 저장해요. 책 한 권이 이슈 하나예요.</p>
+    <h2>독후 정리 · 메모 쓰기</h2><p>책 화면 아래 댓글 칸에서 <b>Sign in with GitHub</b>를 한 번 누르면, 그 기기에서는 바로 쓰고 <b>Comment</b>로 등록할 수 있어요. 엄마·아빠도 같은 곳에 질문이나 생각을 남기면 돼요. 아래 양식을 복사해 붙여 넣으면 편해요.</p><pre class="tpl">${esc(TEMPLATE)}</pre>
+    <h2>읽는 중 · 다 읽음 표시 · 책 메모</h2><p>책 화면의 <b>GitHub</b> 버튼을 눌러 오른쪽(휴대폰은 아래쪽) <b>Labels</b>에서 "읽는 중" 또는 "다 읽음"을 고르세요. 메모는 본문 <b>···</b> → <b>Edit</b>에서 고쳐요.</p>
     <h2>책 추가 · 수정 · 삭제</h2><ul>
       <li><b>추가:</b> <a href="${GH}/issues/new?template=add-book.yml" target="_blank" rel="noopener">새 책 추가</a> 양식을 채워요.</li>
       <li><b>수정:</b> 책의 GitHub 화면에서 본문 오른쪽 위 <b>···</b> → <b>Edit</b>을 눌러 저자, 쪽수, 읽을 기간 등을 고쳐요. <code>### 제목</code> 줄은 그대로 두세요.</li>
       <li><b>삭제:</b> 책의 GitHub 화면 아래 <b>Close issue</b>를 누르면 목록에서 빠져요. 다시 열면 돌아와요.</li></ul>
-    <h2>가족 연결</h2><p>저장소 <a href="${GH}/settings/access" target="_blank" rel="noopener">Settings → Collaborators</a>에서 가족의 GitHub 아이디를 초대하면 함께 글을 쓰고 상태를 바꿀 수 있어요.</p>
+    <h2>가족 연결</h2><p>GitHub 계정만 있으면 누구나 독후 정리와 댓글을 쓸 수 있어요. 읽음 표시와 책 메모까지 바꾸려면 저장소 <a href="${GH}/settings/access" target="_blank" rel="noopener">Settings → Collaborators</a>에서 가족의 GitHub 아이디를 초대해 주세요.</p>
     <p class="muted">화면은 5분마다 새로 불러와요. 바로 보려면 아래 "새로고침"을 누르세요.</p></div>`;
   }
 
