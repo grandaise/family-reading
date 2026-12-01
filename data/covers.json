@@ -25,9 +25,12 @@
  },
  "6": {
   "title": "홍길동전",
-  "cover": "https://t1.daumcdn.net/lbook/image/4845318?timestamp=20190303030852",
-  "isbn": "9788987122878",
-  "source": "kakao"
+  "cover": "https://t1.daumcdn.net/lbook/image/540966?timestamp=20260917111019",
+  "isbn": "9788937462009",
+  "source": "kakao",
+  "publisher": "민음사",
+  "book_title": "홍길동전",
+  "want_pub": "민음사"
  },
  "7": {
   "title": "노인과 바다",
