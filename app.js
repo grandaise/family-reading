@@ -255,6 +255,49 @@
     draw();
   }
 
+  // ── 베스트셀러 (data/bestsellers.json: Actions가 하루 두 번 YES24·알라딘에서 받아 옴)
+  const BS_KEY = "fr-best-v1";
+  let bestData = null, BS = { src: "yes24", period: "weekly" };
+  try { Object.assign(BS, JSON.parse(localStorage.getItem(BS_KEY) || "{}")); } catch (e) {}
+  const SRC_NAME = { yes24: "YES24", aladin: "알라딘" }, PERIOD_NAME = { daily: "일간", weekly: "주간", monthly: "월간" };
+  const norm = t => (t || "").replace(/\s*[(\[].*?[)\]]\s*/g, "").replace(/[^가-힣A-Za-z0-9]/g, "").toLowerCase();
+  async function viewBest() {
+    if (!bestData) {
+      $app.innerHTML = `<p class="muted">베스트셀러 불러오는 중…</p>`;
+      try { const r = await fetch("data/bestsellers.json", { cache: "no-cache" }); if (!r.ok) throw 0; bestData = await r.json(); }
+      catch (e) { $app.innerHTML = `<p class="notice">베스트셀러 목록이 아직 준비되지 않았어요. 잠시 뒤 다시 열어주세요.</p>`; return; }
+      if (!location.hash.startsWith("#/best")) return;
+    }
+    const mine = new Map(books.map(b => [norm(b.title), b]));
+    const seg = (k, names) => `<div class="seg" data-seg="${k}">${Object.entries(names).map(([v, l]) => `<button data-v="${v}" class="${BS[k] === v ? "on" : ""}">${l}</button>`).join("")}</div>`;
+    const draw = () => {
+      const sec = ((bestData.sources || {})[BS.src] || {})[BS.period];
+      const items = sec ? sec.items : [];
+      const card = it => {
+        const b = mine.get(norm(it.title));
+        const add = `${GH}/issues/new?template=add-book.yml&title=${encodeURIComponent(it.title)}&author=${encodeURIComponent(it.author)}&publisher=${encodeURIComponent(it.publisher)}`;
+        return `<div class="card withcover bestcard">
+          <span class="brank ${it.rank <= 3 ? "top" : ""}">${it.rank}</span>
+          ${it.cover ? `<img class="cover" src="${esc(it.cover)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.visibility='hidden'">` : `<span class="cover ph">${esc(it.title.slice(0, 1))}</span>`}
+          <div class="cbody"><h3>${esc(it.title)}</h3><div class="meta">${esc(it.author)}${it.publisher ? ` · ${esc(it.publisher)}` : ""}</div>
+            <div class="chips">${b ? `<a class="chip mine" href="#/book/${b.n}">우리 목록에 있음</a>` : ""}</div>
+            <div class="bactions"><a class="btn sm" href="${esc(it.url)}" target="_blank" rel="noopener">${SRC_NAME[BS.src]}에서 보기</a>${b ? "" : `<a class="btn sm" href="${add}" target="_blank" rel="noopener">+ 목록에 추가</a>`}</div>
+          </div></div>`;
+      };
+      document.getElementById("best").innerHTML = items.length
+        ? `<p class="muted besthead">${SRC_NAME[BS.src]} ${PERIOD_NAME[BS.period]} 베스트 · 국내도서 TOP ${items.length} · ${esc(bestData.updated || "")} 기준 · <a href="${esc(sec.url)}" target="_blank" rel="noopener">원본 보기</a></p><div class="grid">${items.map(card).join("")}</div>`
+        : `<p class="notice">이 목록은 아직 받아오지 못했어요.</p>`;
+    };
+    $app.innerHTML = `<div class="bestbar">${seg("src", SRC_NAME)}${seg("period", PERIOD_NAME)}</div><div id="best"></div>
+      <p class="note">하루 두 번(오전 7시·오후 7시쯤) 자동으로 새로 받아와요. 마음에 드는 책은 "+ 목록에 추가"로 우리 목록에 넣을 수 있어요.</p>`;
+    $app.querySelectorAll("[data-seg] button").forEach(btn => btn.onclick = () => {
+      const k = btn.parentElement.dataset.seg; BS[k] = btn.dataset.v;
+      try { localStorage.setItem(BS_KEY, JSON.stringify(BS)); } catch (e) {}
+      btn.parentElement.querySelectorAll("button").forEach(x => x.classList.toggle("on", x === btn)); draw();
+    });
+    draw();
+  }
+
   async function viewBook(n) {
     const b = books.find(x => x.n === n);
     if (!b) { $app.innerHTML = `<p>이 책을 찾지 못했어요. 목록에서 삭제됐을 수 있어요. <a href="#/all">전체 목록</a></p>`; return; }
@@ -309,11 +352,11 @@
   // ---------- 라우팅 ----------
   function route() {
     const h = location.hash.replace(/^#\/?/, "");
-    const tab = h.startsWith("plan") ? "plan" : h.startsWith("all") ? "all" : h.startsWith("help") ? "help" : h.startsWith("book") ? "" : "now";
+    const tab = h.startsWith("plan") ? "plan" : h.startsWith("all") ? "all" : h.startsWith("help") ? "help" : h.startsWith("best") ? "best" : h.startsWith("book") ? "" : "now";
     document.querySelectorAll(".tabs .tab").forEach(a => a.classList.toggle("on", a.dataset.tab === tab));
     const m = h.match(/^book\/(\d+)/);
     if (m) return viewBook(+m[1]);
-    ({ now: viewNow, plan: viewPlan, all: viewAll, help: viewHelp })[tab]();
+    ({ now: viewNow, plan: viewPlan, all: viewAll, best: viewBest, help: viewHelp })[tab]();
     window.scrollTo(0, 0);
   }
   async function start(force) {
