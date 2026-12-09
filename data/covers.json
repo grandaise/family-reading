@@ -639,9 +639,12 @@
   "source": "kakao"
  },
  "126": {
-  "title": "수확",
-  "cover": "",
-  "tries": 1,
+  "title": "수확자",
+  "cover": "https://t1.daumcdn.net/lbook/image/6277652?timestamp=20231129152711",
+  "isbn": "9788932923048",
+  "source": "kakao",
+  "publisher": "열린책들",
+  "book_title": "수확자 Scythe",
   "want_pub": "열린책들"
  }
 }
