@@ -637,5 +637,11 @@
   "cover": "https://t1.daumcdn.net/lbook/image/6317087?timestamp=20260512122243",
   "isbn": "9788932923208",
   "source": "kakao"
+ },
+ "126": {
+  "title": "수확",
+  "cover": "",
+  "tries": 1,
+  "want_pub": "열린책들"
  }
 }
