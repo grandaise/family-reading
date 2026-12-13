@@ -650,7 +650,16 @@
  "127": {
   "title": "너에게 최고의 고등학교를 줄께",
   "cover": "",
-  "tries": 1,
+  "tries": 2,
   "want_pub": "상상스퀘어"
+ },
+ "128": {
+  "title": "싯다르타",
+  "cover": "https://t1.daumcdn.net/lbook/image/540824?timestamp=20261203111036",
+  "isbn": "9788937460586",
+  "source": "kakao",
+  "publisher": "민음사",
+  "book_title": "싯다르타",
+  "want_pub": "민음사"
  }
 }
