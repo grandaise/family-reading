@@ -231,3 +231,29 @@ textarea:focus, .fld input:focus { outline: none; border-color: var(--accent); b
 .bactions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
 .btn.sm { padding: 5px 11px; font-size: 12.5px; }
 .chip.mine { background: var(--ok-soft); color: var(--ok); }
+
+/* 순서 바꾸기 */
+.orderlist { overflow: visible; }
+.orow { display: flex; align-items: center; gap: 12px; padding: 9px 16px 9px 6px; border-top: 1px solid var(--line); background: var(--card); }
+.orow:first-child { border-top: 0; border-radius: var(--radius) var(--radius) 0 0; }
+.orow:last-child { border-radius: 0 0 var(--radius) var(--radius); }
+.orow.now { box-shadow: inset 3px 0 0 var(--warn); }
+.orow.drag { position: relative; z-index: 2; border-radius: 12px; box-shadow: 0 6px 24px rgba(0,0,0,.18), 0 0 0 2px var(--accent); }
+.grip { flex: none; width: 34px; height: 44px; cursor: grab; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+  background: radial-gradient(circle, var(--faint) 1.6px, transparent 2px) 0 0 / 7px 7px content-box; padding: 12px 10px; }
+.drag .grip { cursor: grabbing; }
+.pos { flex: none; width: 48px; text-align: center; background: var(--fill-2); border: 1px solid transparent; border-radius: 10px; padding: 6px 2px; font-variant-numeric: tabular-nums; -moz-appearance: textfield; appearance: textfield; }
+.pos::-webkit-inner-spin-button { display: none; }
+.pos:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 4px var(--accent-soft); background: var(--card); }
+.orow .t { flex: 1; min-width: 0; color: inherit; }
+.orow .t b { display: block; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.orow .t span { font-size: 12.5px; color: var(--faint); font-variant-numeric: tabular-nums; }
+.oacts { display: flex; gap: 6px; flex: none; }
+.oacts .btn:disabled { opacity: .35; cursor: default; }
+.btn.rd.on { background: var(--warn-soft); color: var(--warn); }
+@media (max-width: 640px) {
+  .orow { flex-wrap: wrap; gap: 6px 10px; padding-right: 12px; }
+  .pos { font-size: 16px; } /* 16px 미만이면 아이폰이 입력할 때 화면을 확대함 */
+  .oacts { flex-basis: 100%; justify-content: flex-end; }
+  .oacts .btn { min-height: 36px; min-width: 44px; }
+}

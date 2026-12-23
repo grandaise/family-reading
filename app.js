@@ -115,6 +115,41 @@
     return `${GH}/issues/new?template=owned.yml&title=${encodeURIComponent("보유 도서 업데이트")}&owned=${encodeURIComponent(nums || "없음")}`;
   }
 
+  // ---------- 읽는 순서 ----------
+  // 바꾼 순서는 먼저 이 기기에 저장하고, "가족과 공유"를 누르면 GitHub에 반영(scripts/reorder.py)한다.
+  const ORDER_KEY = "fr-order-draft-v1";
+  let orderDraft = null; // { base: 바꾸기 전 순서, order: 새 순서, reading: 지금 읽는 책 } (모두 책 번호)
+  try { orderDraft = JSON.parse(localStorage.getItem(ORDER_KEY) || "null"); } catch (e) { orderDraft = null; }
+  const sameList = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
+  const orderable = () => books.filter(b => b.core && b.status !== "done").sort((a, b) => byStart(a, b) || a.n - b.n);
+  const serverOrder = () => orderable().map(b => b.n);
+  const serverReading = () => orderable().filter(b => b.status === "reading").map(b => b.n).sort((a, b) => a - b);
+  function setOrderDraft(order, reading) {
+    const base = serverOrder(); reading = [...reading].sort((a, b) => a - b);
+    orderDraft = sameList(order, base) && sameList(reading, serverReading()) ? null : { base, order, reading };
+    try { orderDraft ? localStorage.setItem(ORDER_KEY, JSON.stringify(orderDraft)) : localStorage.removeItem(ORDER_KEY); } catch (e) { }
+  }
+  function pruneOrder() { // 이미 반영됐거나, 그사이 다른 가족이 순서를 바꿨으면 이 기기의 변경은 지운다
+    if (!orderDraft) return;
+    const now = serverOrder(), keep = l => l.filter(n => now.includes(n));
+    const { base, order, reading } = orderDraft;
+    const known = now.filter(n => base.includes(n)), added = now.filter(n => !base.includes(n));
+    if (sameList(known, keep(base))) setOrderDraft([...keep(order), ...added], keep(reading));
+    else setOrderDraft(now, serverReading());
+  }
+  const addDays = (d, n) => new Date(Date.parse(d) + n * 864e5).toISOString().slice(0, 10);
+  // 첫 책은 오늘이 들어 있는 차례부터 (scripts/reorder.py 의 plan 과 같은 규칙)
+  function orderAnchor() { const t = today(), b = orderable().find(b => b.end >= t); return b ? b.start : t; }
+  function layout(order) { // 책마다 잡힌 기간은 그대로 두고 순서대로 이어 붙인다
+    let d = orderAnchor();
+    return order.map(n => {
+      const b = books.find(x => x.n === n), start = d, end = addDays(d, (Date.parse(b.end) - Date.parse(b.start)) / 864e5);
+      d = addDays(end, 1); return { b, start, end };
+    });
+  }
+  const shareOrderUrl = () => `${GH}/issues/new?template=reorder.yml&title=${encodeURIComponent("읽는 순서 변경")}`
+    + `&order=${encodeURIComponent(orderDraft.order.join(","))}&reading=${encodeURIComponent(orderDraft.reading.join(",") || "없음")}`;
+
   // ---------- 표지 ----------
   const coverOf = b => (covers[b.n] && covers[b.n].cover) || localCovers[b.n] || "";
   const initial = b => esc(b.title.replace(/^[^가-힣A-Za-z0-9]+/, "").slice(0, 1));
@@ -182,7 +217,7 @@
       findCover(current).then(u => { const el = document.getElementById("heroCover"); if (u && el) el.innerHTML = thumb(current, "lg"); });
       h += `<div class="hero withcover"><span id="heroCover">${thumb(current, "lg")}</span><div class="cbody"><div class="eyebrow">${notStarted ? `첫 책 · ${current.start} 시작` : `이번 차례 · ${grade(current.start)} · ${fmt(current.start)} ~ ${fmt(current.end)}`}</div>
         <h1>${esc(current.title)}</h1><div>${esc(current.author)} · ${esc(current.field)}</div>${chips(current)}
-        <div class="btns"><a class="btn primary" href="#/book/${current.n}">책 보기 · 독후 정리</a></div></div></div>`;
+        <div class="btns"><a class="btn primary" href="#/book/${current.n}">책 보기 · 독후 정리</a><a class="btn" href="#/order">순서 바꾸기</a></div></div></div>`;
     }
     if (reading.length) h += `<h2>읽는 중</h2><div class="grid">${reading.map(card).join("")}</div>`;
     if (behind.length) h += `<h2>밀린 책 (${behind.length})</h2><p class="muted">일정이 지났지만 아직 "다 읽음"이 아닌 책이에요.</p><div class="list">${behind.slice(0, 5).map(row).join("")}</div>`;
@@ -196,8 +231,10 @@
     let h = `<div class="panel-card planhead"><div><div class="sub">시작일</div><b class="big">${first ? first.start : "-"}</b></div>
       <div><div class="sub">마지막 핵심 도서</div><b class="big">${last ? last.end : "-"}</b></div>
       <div><div class="sub">핵심 도서</div><b class="big">${core.length}권</b></div><span class="spacer"></span>
-      <a class="btn primary" href="${GH}/issues/new?template=reschedule.yml" target="_blank" rel="noopener">시작일 바꾸기</a></div>
-      <p class="note">2주에 1권 기준이에요. 시험 기간에는 얇은 책, 방학에는 두꺼운 책을 넣었어요. "시작일 바꾸기"에서 날짜를 적고 등록하면 1~2분 안에 전체 일정이 그 날짜에 맞춰 다시 짜여요 (다 읽은 책은 그대로).</p>`;
+      <a class="btn primary" href="#/order">순서 바꾸기</a>
+      <a class="btn" href="${GH}/issues/new?template=reschedule.yml" target="_blank" rel="noopener">시작일 바꾸기</a></div>
+      ${orderDraft ? `<p class="notice">바꾼 순서가 아직 이 기기에만 있어요. <a href="#/order">이어서 바꾸고 공유하기</a></p>` : ""}
+      <p class="note">2주에 1권 기준이에요. 시험 기간에는 얇은 책, 방학에는 두꺼운 책을 넣었어요. "시작일 바꾸기"에서 날짜를 적고 등록하면 1~2분 안에 전체 일정이 그 날짜에 맞춰 다시 짜여요 (다 읽은 책은 그대로, 직접 바꾼 순서는 사라져요).</p>`;
     let g = "", mon = "";
     for (const b of core) {
       const gg = grade(b.start);
@@ -210,6 +247,95 @@
     const opt = books.filter(b => !b.core);
     h += `<h2>선택 도서 (${opt.length})</h2><p class="muted">일정에 여유가 있을 때 골라 읽는 책이에요.</p><div class="grid">${opt.map(card).join("")}</div>`;
     $app.innerHTML = h;
+  }
+
+  // ---------- 순서 바꾸기 ----------
+  function viewOrder() {
+    const cur = () => orderDraft || { order: serverOrder(), reading: serverReading() };
+    if (!orderable().length) { $app.innerHTML = `<p>순서를 바꿀 책이 없어요. <a href="#/plan">3년 일정</a></p>`; return; }
+    $app.innerHTML = `<p><a href="#/plan">← 3년 일정</a></p><h1>읽는 순서 바꾸기</h1>
+      <p class="note">왼쪽 손잡이를 끌거나, 화살표를 누르거나, 순번 칸에 숫자를 적으면 그 자리로 옮겨져요. <b>지금 읽기</b>를 누르면 맨 앞으로 와요.
+        책마다 잡힌 기간은 그대로이고, 날짜는 이번 차례(${fmt(orderAnchor())})부터 순서대로 다시 이어져요.</p>
+      <div class="ownbar" id="orderbar"></div><div class="list orderlist" id="order"></div>`;
+    const $list = document.getElementById("order"), $bar = document.getElementById("orderbar");
+
+    function drawBar() {
+      const plan = layout(cur().order), last = plan[plan.length - 1].end;
+      const late = last > "2029-07-12" ? ` · <span class="err">고3 1학기를 넘겨요</span>` : "";
+      $bar.classList.toggle("pending", !!orderDraft);
+      $bar.innerHTML = orderDraft
+        ? `<span><b>순서가 바뀌었어요</b> · 이 기기에만 저장돼 있어요 · 마지막 책 ${last}까지${late}</span><span class="spacer"></span>
+          <button class="btn" type="button" id="orderUndo">되돌리기</button><a class="btn primary" id="orderShare" href="${shareOrderUrl()}" target="_blank" rel="noopener">가족과 공유</a>`
+        : `<span class="muted">순서를 바꾼 뒤 "가족과 공유"를 누르고 GitHub에서 등록하면 1~2분 안에 모두에게 반영돼요.</span>`;
+      const u = document.getElementById("orderUndo"); if (u) u.onclick = () => { setOrderDraft(serverOrder(), serverReading()); draw(); };
+    }
+    function draw() {
+      const { order, reading } = cur();
+      $list.innerHTML = layout(order).map(({ b, start, end }, i) => {
+        const on = reading.includes(b.n), t = esc(b.title);
+        return `<div class="orow ${on ? "now" : ""}" data-n="${b.n}">
+          <span class="grip" title="끌어서 옮기기" aria-hidden="true"></span>
+          <input class="pos" type="number" inputmode="numeric" min="1" max="${order.length}" value="${i + 1}" aria-label="${t} 순번">
+          ${thumb(b, "sm")}<a class="t" href="#/book/${b.n}"><b>${t}</b><span>${start.slice(2, 4)}년 ${fmt(start)} ~ ${fmt(end)}</span></a>
+          <span class="oacts"><button class="btn sm rd ${on ? "on" : ""}" type="button" data-act="read" aria-pressed="${on}">${on ? "읽는 중" : "지금 읽기"}</button>
+          <button class="btn sm" type="button" data-act="up" aria-label="${t} 위로" ${i ? "" : "disabled"}>↑</button>
+          <button class="btn sm" type="button" data-act="down" aria-label="${t} 아래로" ${i < order.length - 1 ? "" : "disabled"}>↓</button></span></div>`;
+      }).join("");
+      drawBar();
+    }
+    function move(n, to, reading = cur().reading) {
+      const order = cur().order.filter(x => x !== n); order.splice(to, 0, n);
+      setOrderDraft(order, reading); draw();
+    }
+    const rowOf = el => el.closest(".orow"), numOf = el => +rowOf(el).dataset.n;
+    $list.onclick = e => {
+      const btn = e.target.closest("[data-act]"); if (!btn) return;
+      const n = numOf(btn), act = btn.dataset.act, { order, reading } = cur(), i = order.indexOf(n);
+      if (act === "read") {
+        const on = !reading.includes(n);
+        move(n, on ? 0 : i, on ? [...reading, n] : reading.filter(x => x !== n));
+        if (on) toast(`"${books.find(b => b.n === n).title}"을(를) 맨 앞으로 옮겼어요`);
+      } else move(n, i + (act === "up" ? -1 : 1));
+      const row = $list.querySelector(`[data-n="${n}"]`), again = row.querySelector(`[data-act="${act}"]`);
+      (again.disabled ? row.querySelector(".pos") : again).focus({ preventScroll: act === "read" });
+    };
+    $list.onchange = e => {
+      if (!e.target.matches(".pos")) return;
+      const n = numOf(e.target), v = parseInt(e.target.value, 10), len = cur().order.length;
+      if (!v) return draw();
+      const to = Math.min(len, Math.max(1, v));
+      move(n, to - 1); toast(`"${books.find(b => b.n === n).title}" → ${to}번째`);
+    };
+    $list.onkeydown = e => { if (e.key === "Enter" && e.target.matches(".pos")) e.target.blur(); };
+    // 끌어서 옮기기 (마우스·터치 공용). 끄는 줄은 DOM에서 떼지 않고 이웃 줄을 옮겨야 터치가 끊기지 않는다.
+    $list.onpointerdown = e => {
+      if (!e.target.matches(".grip") || e.button) return;
+      e.preventDefault();
+      const row = rowOf(e.target); let y = e.clientY, raf;
+      row.classList.add("drag");
+      const place = () => {
+        let p, x;
+        while ((p = row.previousElementSibling) && y < (x = p.getBoundingClientRect()).top + x.height / 2) row.after(p);
+        while ((p = row.nextElementSibling) && y > (x = p.getBoundingClientRect()).top + x.height / 2) row.before(p);
+      };
+      const tick = () => { // 화면 위아래 끝에 가까우면 따라서 스크롤
+        const top = 170, bottom = innerHeight - 70, dy = y < top ? (y - top) / 6 : y > bottom ? (y - bottom) / 6 : 0;
+        if (dy) { window.scrollBy(0, dy); place(); }
+        raf = requestAnimationFrame(tick);
+      };
+      const onMove = ev => { if (ev.pointerId === e.pointerId) { y = ev.clientY; place(); } };
+      const finish = ev => {
+        if (ev.pointerId !== e.pointerId) return;
+        cancelAnimationFrame(raf);
+        window.removeEventListener("pointermove", onMove); window.removeEventListener("pointerup", finish); window.removeEventListener("pointercancel", finish);
+        if (!row.isConnected) return;
+        if (ev.type === "pointerup") setOrderDraft([...$list.children].map(r => +r.dataset.n), cur().reading);
+        draw();
+      };
+      window.addEventListener("pointermove", onMove); window.addEventListener("pointerup", finish); window.addEventListener("pointercancel", finish);
+      raf = requestAnimationFrame(tick);
+    };
+    draw();
   }
 
   const F = { q: "", cat: "", level: "", size: "", status: "", own: "" };
@@ -308,7 +434,7 @@
       <dt>읽을 기간</dt><dd>${b.start ? `${b.start} ~ ${b.end} (${grade(b.start)})` : "선택 도서"}</dd>
       ${b.memo ? `<dt>메모</dt><dd>${esc(b.memo)}</dd>` : ""}</dl>
       <div class="btns" id="shop">${shopBtns(b)}</div>
-      <div class="btns"><a class="btn" href="${b.url}" target="_blank" rel="noopener">읽음 표시 · 메모 · 책 정보 수정 (GitHub)</a></div></div></div>
+      <div class="btns"><a class="btn" href="${b.url}" target="_blank" rel="noopener">읽음 표시 · 메모 · 책 정보 수정 (GitHub)</a>${b.core && b.status !== "done" ? `<a class="btn" href="#/order">읽는 순서 바꾸기</a>` : ""}</div></div></div>
       <h2>독후 정리와 가족 대화</h2>
       <div class="panel-card composer">
         <p class="sub" style="margin:0">아래 칸에서 <b>Sign in with GitHub</b>를 한 번 누르면 바로 쓸 수 있어요. 양식이 필요하면 복사해서 붙여 넣으세요.</p>
@@ -342,7 +468,8 @@
       <li><b>추가:</b> <a href="${GH}/issues/new?template=add-book.yml" target="_blank" rel="noopener">새 책 추가</a> 양식을 채워요.</li>
       <li><b>수정:</b> 책의 GitHub 화면에서 본문 오른쪽 위 <b>···</b> → <b>Edit</b>을 눌러 저자, 쪽수, 읽을 기간 등을 고쳐요. <code>### 제목</code> 줄은 그대로 두세요.</li>
       <li><b>보유 도서:</b> 전체 목록에서 카드의 <b>보유</b>를 체크한 뒤 위쪽 <b>가족과 공유</b>를 누르고 GitHub에서 등록하면, 1분 안에 가족 모두의 화면에 반영돼요.</li>
-      <li><b>일정 시작일:</b> 3년 일정 탭의 <b>시작일 바꾸기</b>에서 날짜를 적고 등록하면 일정 전체가 다시 짜여요.</li>
+      <li><b>읽는 순서:</b> 3년 일정 탭의 <b>순서 바꾸기</b>에서 책을 옮기거나 <b>지금 읽기</b>를 누른 뒤, <b>가족과 공유</b>를 누르고 GitHub에서 등록하면 1~2분 안에 모두에게 반영돼요.</li>
+      <li><b>일정 시작일:</b> 3년 일정 탭의 <b>시작일 바꾸기</b>에서 날짜를 적고 등록하면 일정 전체가 다시 짜여요. 직접 바꾼 순서는 사라져요.</li>
       <li><b>표지:</b> 표지가 없거나 다른 책이면, 책의 GitHub 본문을 Edit해서 맨 아래에 <code>### 표지</code> 줄과 이미지 주소(https://...)를 적어주세요. 하루 안에 반영돼요. 책 화면에는 밀리의 서재·리디셀렉트·YES24 버튼이 항상 있어요.</li>
       <li><b>삭제:</b> 책의 GitHub 화면 아래 <b>Close issue</b>를 누르면 목록에서 빠져요. 다시 열면 돌아와요.</li></ul>
     <h2>가족 연결</h2><p>GitHub 계정만 있으면 누구나 독후 정리와 댓글을 쓸 수 있어요. 읽음 표시와 책 메모까지 바꾸려면 저장소 <a href="${GH}/settings/access" target="_blank" rel="noopener">Settings → Collaborators</a>에서 가족의 GitHub 아이디를 초대해 주세요.</p>
@@ -352,10 +479,11 @@
   // ---------- 라우팅 ----------
   function route() {
     const h = location.hash.replace(/^#\/?/, "");
-    const tab = h.startsWith("plan") ? "plan" : h.startsWith("all") ? "all" : h.startsWith("help") ? "help" : h.startsWith("best") ? "best" : h.startsWith("book") ? "" : "now";
+    const tab = /^(plan|order)/.test(h) ? "plan" : h.startsWith("all") ? "all" : h.startsWith("help") ? "help" : h.startsWith("best") ? "best" : h.startsWith("book") ? "" : "now";
     document.querySelectorAll(".tabs .tab").forEach(a => a.classList.toggle("on", a.dataset.tab === tab));
     const m = h.match(/^book\/(\d+)/);
     if (m) return viewBook(+m[1]);
+    if (h.startsWith("order")) { viewOrder(); window.scrollTo(0, 0); return; }
     ({ now: viewNow, plan: viewPlan, all: viewAll, best: viewBest, help: viewHelp })[tab]();
     window.scrollTo(0, 0);
   }
@@ -364,7 +492,7 @@
       // 표지 데이터와 책 목록을 함께 기다린 뒤 그림 (캐시로 목록이 먼저 오면 표지가 글자 자리표시로 그려지던 문제)
       const [at] = await Promise.all([load(force), loadCovers()]);
       document.getElementById("updated").textContent = `업데이트 ${new Date(at).toLocaleTimeString("ko-KR", { timeStyle: "short" })}` + (staleMsg ? ` · 최신 정보를 못 받아 저장된 내용을 보여주고 있어요 (${staleMsg})` : "");
-      pruneDraft(); renderProgress(); route();
+      pruneDraft(); pruneOrder(); renderProgress(); route();
     } catch (e) {
       $app.innerHTML = `<p class="notice">${esc(e.message)}</p><p><a href="${GH}/issues">GitHub에서 목록 보기</a></p>`;
     }
