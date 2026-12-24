@@ -136,7 +136,8 @@
     if (what === "auth" || !live) route(false); else live(what);
   }
   function loadFamily() {
-    import("./family.js").then(m => { fam = m; m.watch(onFamily); })
+    // GitHub Pages는 파일을 10분간 캐시하게 한다. 배포 직후 새 app.js와 예전 family.js가 섞이지 않도록 새 파일인지 먼저 확인한다
+    Promise.all(["family.js", "firebase-config.js"].map(f => fetch(f, { cache: "no-cache" }).catch(() => { }))).then(() => import("./family.js")).then(m => { fam = m; m.watch(onFamily); })
       .catch(e => { console.error(e); onFamily({ ...me, status: "error" }, "auth"); });
   }
   function drawAccount() {
@@ -152,7 +153,10 @@
     if (me.status !== "loading") location.hash = "#/family";
     return false;
   }
-  const failed = e => { console.error(e); toast("저장하지 못했어요. 인터넷 연결을 확인하고 다시 해주세요."); };
+  const failed = e => {
+    console.error(e); const code = String((e && (e.code || e.name)) || "알 수 없음");
+    toast((code === "permission-denied" ? "Firebase 보안 규칙이 저장을 막았어요." : /unavailable|network|deadline/.test(code) ? "저장하지 못했어요. 인터넷 연결을 확인하고 다시 해주세요." : "저장하지 못했어요.") + ` (${code})`, 8000);
+  };
 
   const G_LOGO = `<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.700 1.200 9.200 3.600l6.900-6.900C35.900 2.400 30.500 0 24 0 14.600 0 6.500 5.400 2.600 13.200l8 6.200C12.400 13.700 17.700 9.500 24 9.500z"/><path fill="#4285F4" d="M47 24.500c0-1.600-.2-3.100-.4-4.500H24v9h12.900c-.6 3-2.300 5.500-4.800 7.200l7.700 6C44.400 38 47 31.900 47 24.500z"/><path fill="#FBBC05" d="M10.500 28.600a14.500 14.500 0 0 1 0-9.200l-8-6.200a24 24 0 0 0 0 21.600z"/><path fill="#34A853" d="M24 48c6.500 0 11.900-2.100 15.900-5.800l-7.700-6c-2.200 1.400-4.900 2.300-8.200 2.300-6.300 0-11.600-4.200-13.500-9.900l-8 6.200C6.500 42.600 14.600 48 24 48z"/></svg>`;
   // 구글은 카카오톡 같은 앱 안의 브라우저에서 로그인을 막는다
@@ -312,9 +316,9 @@
       <span class="d">${fmt(b.start)} ~ ${fmt(b.end)}</span>${thumb(b, "sm")}<span class="t"><b>${esc(b.title)}</b><span class="muted">${esc(b.author)}</span></span>${chips(b)}</a>`;
   };
   let toastT;
-  function toast(msg) {
+  function toast(msg, ms = 2800) {
     const r = document.getElementById("toastRoot");
-    r.innerHTML = `<div class="toast" role="status">${esc(msg)}</div>`; clearTimeout(toastT); toastT = setTimeout(() => r.innerHTML = "", 2800);
+    r.innerHTML = `<div class="toast" role="status">${esc(msg)}</div>`; clearTimeout(toastT); toastT = setTimeout(() => r.innerHTML = "", ms);
   }
   const byStart = (a, b) => (a.start || "9").localeCompare(b.start || "9");
 
