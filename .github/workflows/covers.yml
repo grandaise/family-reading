@@ -3,6 +3,7 @@ on:
   workflow_dispatch:
   schedule:
     - cron: "30 15 * * *"   # 매일 00:30 KST
+    - cron: "23 * * * *"    # 매시간: 사이트에서 등록한 책만
   issues:
     types: [opened, edited, reopened, labeled]
   push:
@@ -23,18 +24,24 @@ jobs:
         with:
           python-version: "3.12"
       - name: 표지 찾기
+        if: github.event.schedule != '23 * * * *'
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           KAKAO_REST_KEY: ${{ secrets.KAKAO_REST_KEY }}
         run: python3 scripts/fetch_covers.py ${{ github.repository }}
+      - name: 사이트에서 등록한 책의 표지 찾기
+        if: github.event_name != 'issues'
+        env:
+          KAKAO_REST_KEY: ${{ secrets.KAKAO_REST_KEY }}
+        run: python3 scripts/fetch_covers.py ${{ github.repository }} --family
       - name: 바뀐 내용 저장
         run: |
-          if git diff --quiet data/covers.json 2>/dev/null && git ls-files --error-unmatch data/covers.json >/dev/null 2>&1; then
+          git add data/covers.json data/family-covers.json
+          if git diff --cached --quiet; then
             echo "변경 없음"; exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/covers.json
           git commit -m "책 표지 정보 갱신"
           git pull --rebase origin main
           git push

@@ -1,7 +1,7 @@
 /* 구글 로그인과 가족 기록 (Firebase Authentication + Firestore).
    members/{이메일}: 등록된 가족 · requests/{이메일}: 등록 요청
    state/shelf: 보유 · books/{책 번호}/posts: 독후 정리·대화
-   library/{책 번호}: 가족이 등록한 책 · removed/{책 번호}: 목록에서 삭제한 책 · readers/{이메일}: 개인 독서 목록
+   library/{책 번호}: 가족이 등록한 책 · removed/{책 번호}: 목록에서 삭제한 책 · readers/{이메일}: 개인 독서 목록 · coverq/{책 번호}: 표지를 찾아야 하는 책
    (state/plan 과 shelf.status 는 예전 3년 일정의 기록이라 쓰지 않는다)
    누가 무엇을 할 수 있는지는 firestore.rules 가 정한다. */
 import { config, googleClientId } from "./firebase-config.js";
@@ -119,7 +119,13 @@ export async function addBook(data) {
 export const editBook = (n, data) => S.library[n]
   ? updateDoc(ref("library", String(n)), { ...data, edited: serverTimestamp() })
   : setDoc(ref("library", String(n)), { ...data, by: S.email, name: S.name.slice(0, 20), at: serverTimestamp() });
-export const removeBook = (n, title) => setDoc(ref("removed", String(n)), { title, by: S.email, at: serverTimestamp() });
+// 표지 찾기 부탁 (scripts/fetch_covers.py --family 가 읽는다)
+export const askCover = (n, { title, author, publisher }) => setDoc(ref("coverq", String(n)), { title, author, publisher });
+export async function setCover(n, cover) { await updateDoc(ref("library", String(n)), { cover }); await deleteDoc(ref("coverq", String(n))); }
+export async function removeBook(n, title) {
+  await setDoc(ref("removed", String(n)), { title, by: S.email, at: serverTimestamp() });
+  if (S.library[n]) deleteDoc(ref("coverq", String(n))).catch(e => console.error(e)); // 삭제한 책의 제목은 공개된 곳에 남기지 않는다
+}
 export const restoreBook = n => deleteDoc(ref("removed", String(n)));
 // st: want(읽고 싶어요) · reading(읽는 중) · done(다 읽음) · ""(목록에서 빼기)
 // 캘린더에 넣은 일정이 남아 있으면(keep) 일정을 지울 수 있게 기록은 두고 목록에서만 뺀다. 목표일은 읽는 중일 때만 둔다
