@@ -16,3 +16,13 @@ body:
       placeholder: "2026-12-05"
     validations:
       required: true
+  - type: input
+    id: done
+    attributes:
+      label: 다 읽은 책
+      description: "사이트에서 열면 자동으로 채워져요. 그대로 두세요. (책 번호)"
+  - type: input
+    id: reading
+    attributes:
+      label: 지금 읽는 책
+      description: "사이트에서 열면 자동으로 채워져요. 그대로 두세요. (책 번호)"

@@ -36,6 +36,7 @@ jobs:
         id: run
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          BODY: ${{ github.event.issue.body }}
         run: |
           set +e
           python3 scripts/reschedule.py ${{ github.repository }} "${{ steps.start.outputs.start }}" > out.txt 2> err.txt

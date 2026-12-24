@@ -1,0 +1,48 @@
+// 가족 독서실 보안 규칙. Firebase 콘솔 → Firestore → 규칙(Rules)에 붙여 넣고 게시한다.
+// ADMIN_EMAIL 자리에는 관리자(아빠)의 구글 이메일을 소문자로 넣는다. 저장소가 공개라서 실제 주소는 여기에 적지 않는다.
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{db}/documents {
+    function google() {
+      return request.auth != null && request.auth.token.email_verified == true
+        && request.auth.token.firebase.sign_in_provider == 'google.com';
+    }
+    function me() { return request.auth.token.email.lower(); }
+    function admin() { return google() && me() == 'ADMIN_EMAIL'; }
+    function family() { return admin() || (google() && exists(/databases/$(db)/documents/members/$(me()))); }
+    function name(d) { return d.name is string && d.name.size() > 0 && d.name.size() <= 20; }
+    function text(d) { return d.text is string && d.text.size() > 0 && d.text.size() <= 20000; }
+
+    // 등록된 가족. 문서 이름 = 구글 이메일(소문자)
+    match /members/{email} {
+      allow get: if family() || (google() && email == me());
+      allow list: if family();
+      allow create, update: if admin() && request.resource.data.keys().hasOnly(['name', 'at']) && name(request.resource.data);
+      allow delete: if admin();
+    }
+    // 등록 요청. 본인 것만 만들 수 있고 관리자가 승인하거나 지운다.
+    match /requests/{email} {
+      allow get: if admin() || (google() && email == me());
+      allow list, delete: if admin();
+      allow create: if google() && email == me() && request.resource.data.keys().hasOnly(['name', 'at'])
+        && name(request.resource.data) && request.resource.data.at == request.time;
+    }
+    // 화면에서 관리자 메뉴를 보여줄지 확인하는 용도
+    match /admin/{doc} { allow get: if admin(); }
+    // shelf = 읽음 표시·보유, plan = 직접 바꾼 읽는 순서
+    match /state/{doc} {
+      allow read: if family();
+      allow create, update: if family() && doc in ['shelf', 'plan'];
+    }
+    // 독후 정리와 가족 대화
+    match /books/{n}/posts/{id} {
+      allow read: if family();
+      allow create: if family() && request.resource.data.keys().hasOnly(['text', 'by', 'name', 'at'])
+        && request.resource.data.by == me() && request.resource.data.at == request.time
+        && text(request.resource.data) && name(request.resource.data);
+      allow update: if family() && resource.data.by == me() && text(request.resource.data)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['text', 'edited']);
+      allow delete: if family() && (resource.data.by == me() || admin());
+    }
+  }
+}
