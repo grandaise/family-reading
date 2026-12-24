@@ -11,6 +11,7 @@ service cloud.firestore {
     function admin() { return google() && me() == 'ADMIN_EMAIL'; }
     function family() { return admin() || (google() && exists(/databases/$(db)/documents/members/$(me()))); }
     function name(d) { return d.name is string && d.name.size() > 0 && d.name.size() <= 20; }
+    function short(v, max) { return v is string && v.size() <= max; }
     function text(d) { return d.text is string && d.text.size() > 0 && d.text.size() <= 20000; }
 
     // 등록된 가족. 문서 이름 = 구글 이메일(소문자)
@@ -42,7 +43,38 @@ service cloud.firestore {
         && text(request.resource.data) && name(request.resource.data);
       allow update: if family() && resource.data.by == me() && text(request.resource.data)
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['text', 'edited']);
-      allow delete: if family() && (resource.data.by == me() || admin());
+      allow delete: if family() && resource.data.by == me();
+    }
+    // 가족이 등록한 책. 문서 이름 = 책 번호(등록한 시각). 등록한 사람만 고친다.
+    // 13자리가 아닌 번호는 처음 목록(GitHub 이슈)의 책 정보를 고친 것이고, 그 책들은 관리자가 등록한 책이다.
+    function book(d) {
+      return d.keys().hasOnly(['title', 'author', 'publisher', 'cats', 'field', 'pages', 'level', 'memo', 'cover', 'by', 'name', 'at', 'edited'])
+        && short(d.title, 200) && d.title.size() > 0 && short(d.author, 200) && short(d.publisher, 100) && short(d.field, 30)
+        && short(d.level, 10) && short(d.memo, 2000) && short(d.cover, 1000) && (d.cover == '' || d.cover.matches('https://.*'))
+        && d.cats is list && d.cats.size() <= 3 && d.pages is int && d.pages >= 0 && d.pages <= 9999 && name(d);
+    }
+    match /library/{n} {
+      allow read: if family();
+      allow create: if family() && (n.matches('1[0-9]{12}') || (admin() && n.matches('[0-9]{1,9}'))) && book(request.resource.data)
+        && request.resource.data.by == me() && request.resource.data.at == request.time;
+      allow update: if family() && resource.data.by == me() && book(request.resource.data)
+        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['by', 'at']);
+    }
+    // 목록에서 삭제한 책 (되돌릴 수 있게 책과 글은 지우지 않는다). 등록한 사람과 관리자만 삭제하고 되돌린다.
+    function canRemove(n) {
+      return admin() || (family() && exists(/databases/$(db)/documents/library/$(n)) && get(/databases/$(db)/documents/library/$(n)).data.by == me());
+    }
+    match /removed/{n} {
+      allow read: if family();
+      allow create: if canRemove(n) && request.resource.data.keys().hasOnly(['title', 'by', 'at']) && short(request.resource.data.title, 200)
+        && request.resource.data.by == me() && request.resource.data.at == request.time;
+      allow delete: if canRemove(n);
+    }
+    // 개인 독서 목록. 문서 이름 = 구글 이메일. 가족이 함께 보고 본인만 바꾼다.
+    match /readers/{email} {
+      allow read: if family();
+      allow create, update: if family() && email == me() && request.resource.data.keys().hasOnly(['books'])
+        && request.resource.data.books is map && request.resource.data.books.size() <= 3000;
     }
   }
 }

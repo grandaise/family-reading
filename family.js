@@ -1,18 +1,20 @@
 /* 구글 로그인과 가족 기록 (Firebase Authentication + Firestore).
    members/{이메일}: 등록된 가족 · requests/{이메일}: 등록 요청
    state/shelf: 읽음 표시·보유 · state/plan: 직접 바꾼 읽는 순서 · books/{책 번호}/posts: 독후 정리·대화
+   library/{책 번호}: 가족이 등록한 책 · removed/{책 번호}: 목록에서 삭제한 책 · readers/{이메일}: 개인 독서 목록
    누가 무엇을 할 수 있는지는 firestore.rules 가 정한다. */
 import { config, googleClientId } from "./firebase-config.js";
 import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
 import { getAuth, GoogleAuthProvider, onAuthStateChanged, signInWithCredential, signInWithPopup, signOut } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
 import {
-  getFirestore, collection, doc, getDoc, setDoc, addDoc, updateDoc, deleteDoc, onSnapshot, query, orderBy, writeBatch, serverTimestamp,
+  getFirestore, collection, doc, getDoc, setDoc, addDoc, updateDoc, deleteDoc, onSnapshot, query, orderBy, writeBatch, serverTimestamp, deleteField,
 } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
 
 export const configured = !!config;
 let auth, db, stops = [];
 // status: loading(확인 중) · out(로그인 전) · guest(로그인했지만 미등록) · member(가족) · error(연결 실패)
-const S = { status: "loading", email: "", name: "", admin: false, requested: false, members: {}, requests: {}, shelf: null, plan: null };
+const EMPTY = { shelf: null, plan: null, library: null, removed: null, readers: null }; // null = 아직 못 받음
+const S = { status: "loading", email: "", name: "", admin: false, requested: false, members: {}, requests: {}, needRules: false, ...EMPTY };
 const ref = (...p) => doc(db, ...p);
 const clean = (name, fallback) => ((name || "").trim() || fallback).slice(0, 20);
 
@@ -24,7 +26,7 @@ export function watch(notify) {
   const reset = () => { stops.forEach(f => f()); stops = []; };
   onAuthStateChanged(auth, async user => {
     const t = ++turn; reset();
-    Object.assign(S, { email: "", name: "", admin: false, requested: false, members: {}, requests: {}, shelf: null, plan: null });
+    Object.assign(S, { email: "", name: "", admin: false, requested: false, members: {}, requests: {}, needRules: false, ...EMPTY });
     if (!user) { S.status = "out"; return notify(S, "auth"); }
     S.email = user.email.toLowerCase(); S.name = clean(user.displayName, S.email.split("@")[0]); S.status = "loading"; notify(S, "auth");
     const fail = e => { if (t !== turn) return; console.error(e); S.status = "error"; notify(S, "auth"); };
@@ -41,10 +43,18 @@ export function watch(notify) {
       });
       on(ref("state", "shelf"), s => { S.shelf = s.data() || {}; ready(); });
       on(ref("state", "plan"), s => { S.plan = s.data() || {}; ready(); });
+      const table = (name, pick) => {
+        const stop = onSnapshot(collection(db, name), s => { if (t === turn) { S[name] = Object.fromEntries(s.docs.map(d => [d.id, pick(d.data())])); ready(); } }, e => {
+          if (e.code !== "permission-denied" || t !== turn) return fail(e);
+          S[name] = {}; S.needRules = true; ready(); // 새 보안 규칙을 게시하기 전이면 나머지 기능은 그대로 쓰게 한다
+        });
+        stops.push(stop);
+      };
+      table("library", d => d); table("removed", d => d); table("readers", d => d.books || {});
       if (S.admin) on(collection(db, "requests"), s => { S.requests = Object.fromEntries(s.docs.map(d => [d.id, d.data().name])); notify(S, "members"); });
     };
     const ready = () => {
-      if (!S.shelf || !S.plan) return;
+      if (Object.keys(EMPTY).some(k => !S[k])) return;
       const first = S.status !== "member"; S.status = "member"; notify(S, first ? "auth" : "state");
     };
     let entered = false;
@@ -105,6 +115,20 @@ export async function savePlan(dates, status) { // dates: {책 번호: {start, e
   if (Object.keys(status).length) b.set(ref("state", "shelf"), { status }, { merge: true });
   await b.commit();
 }
+
+// 책 번호: 처음 목록은 GitHub 이슈 번호, 가족이 등록한 책은 등록한 시각(밀리초)
+export async function addBook(data) {
+  const n = Date.now();
+  await setDoc(ref("library", String(n)), { ...data, by: S.email, name: S.name.slice(0, 20), at: serverTimestamp() });
+  return n;
+}
+export const editBook = (n, data) => S.library[n]
+  ? updateDoc(ref("library", String(n)), { ...data, edited: serverTimestamp() })
+  : setDoc(ref("library", String(n)), { ...data, by: S.email, name: S.name.slice(0, 20), at: serverTimestamp() });
+export const removeBook = (n, title) => setDoc(ref("removed", String(n)), { title, by: S.email, at: serverTimestamp() });
+export const restoreBook = n => deleteDoc(ref("removed", String(n)));
+// st: want(읽고 싶어요) · reading(읽는 중) · done(다 읽음) · ""(목록에서 빼기)
+export const setMine = (n, st) => setDoc(ref("readers", S.email), { books: { [n]: st ? { st, at: Date.now() } : deleteField() } }, { merge: true });
 
 const posts = n => collection(db, "books", String(n), "posts");
 export const watchPosts = (n, cb, fail) => onSnapshot(query(posts(n), orderBy("at")), s =>
