@@ -1,6 +1,6 @@
 """시작일을 받아 GitHub 이슈(책)들의 '읽을 기간'을 다시 배치한다.
-- '다 읽음' 라벨이 붙은 책은 그대로 둔다.
-- '읽는 중' 책은 맨 앞에 둔다.
+- 다 읽은 책은 그대로 두고, 읽는 중인 책은 맨 앞에 둔다.
+  읽음 표시는 이슈 본문(환경 변수 BODY)의 '다 읽은 책'·'지금 읽는 책' 칸에서 읽고, 칸이 비었으면 라벨을 쓴다.
 - 우선순위가 높은 책부터 고3 1학기(2029-07-12)까지 들어가는 만큼 '핵심'으로 고르고, 나머지는 '선택'.
 - 시험 기간에는 얇은 책, 방학에는 두꺼운 책을 넣는다.
 실행: GITHUB_TOKEN=... python3 scripts/reschedule.py OWNER/REPO YYYY-MM-DD [--dry]
@@ -59,6 +59,13 @@ while True:
     if len(batch) < 100: break
     page += 1
 
+# 사이트가 채워 주는 책 번호. 칸이 비어 있으면(사이트를 거치지 않았으면) None
+def listed(name):
+    v = field(os.environ.get("BODY", "").replace("\r\n", "\n"), name)
+    return {int(x) for x in re.findall(r"\d+", v)} if v else None
+
+done_ns, reading_ns = listed("다 읽은 책"), listed("지금 읽는 책")
+
 books = []
 for i in issues:
     labels = {l["name"] for l in i["labels"]}
@@ -69,7 +76,8 @@ for i in issues:
     if pages > 400 or lv == 3: w = 3
     if pages > 600: w = 4
     books.append({"n": i["number"], "title": i["title"], "body": i["body"] or "", "cats": cats or ["기타"], "pages": pages,
-                  "level": lv, "weeks": w, "done": "다 읽음" in labels, "reading": "읽는 중" in labels,
+                  "level": lv, "weeks": w, "done": "다 읽음" in labels if done_ns is None else i["number"] in done_ns,
+                  "reading": "읽는 중" in labels if reading_ns is None else i["number"] in reading_ns,
                   "plan": field(i["body"], "읽을 기간")})
 
 def score(b):
