@@ -1,5 +1,5 @@
 /* 구글 로그인과 가족 기록 (Firebase Authentication + Firestore).
-   members/{이메일}: 등록된 가족 · requests/{이메일}: 등록 요청
+   members/{이메일}: 등록된 가족(전체 목록은 관리자만 봄) · requests/{이메일}: 등록 요청
    state/shelf: 보유 · books/{책 번호}/posts: 독후 정리·대화
    library/{책 번호}: 가족이 등록한 책 · removed/{책 번호}: 목록에서 삭제한 책 · readers/{이메일}: 개인 독서 목록(본인이 공개해야 다른 가족이 봄, 관리자는 항상) · coverq/{책 번호}: 표지를 찾아야 하는 책
    (state/plan 과 shelf.status 는 예전 3년 일정의 기록이라 쓰지 않는다)
@@ -37,22 +37,37 @@ export function watch(notify) {
     if (t !== turn) return;
     const on = (r, cb) => { const stop = onSnapshot(r, s => { if (t === turn) cb(s); }, fail); stops.push(stop); return stop; };
     const enter = () => {
-      on(collection(db, "members"), s => {
+      if (S.admin) on(collection(db, "members"), s => {
         S.members = Object.fromEntries(s.docs.map(d => [d.id, d.data().name]));
         if (S.members[S.email]) S.name = S.members[S.email];
         notify(S, "members");
       });
       on(ref("state", "shelf"), s => { S.shelf = s.data() || {}; ready(); });
-      const table = (name, pick, from, path = name) => {
-        const stop = onSnapshot(from || collection(db, path), s => { if (t === turn) { S[name] = Object.fromEntries(s.docs.map(d => [d.id, pick(d.data())])); ready(); } }, e => {
+      const table = (name, pick, from = collection(db, name), prepare) => {
+        let last = 0;
+        const stop = onSnapshot(from, async s => {
+          const now = ++last, got = Object.fromEntries(s.docs.map(d => [d.id, pick(d.data())]));
+          const use = prepare && await prepare(got);
+          if (t !== turn || now !== last) return; // 기다리는 사이에 더 새로운 기록이 왔다
+          if (use) use();
+          S[name] = got; ready();
+        }, e => {
           if (e.code !== "permission-denied" || t !== turn) return fail(e);
           S[name] = {}; S.needRules = true; ready(); // 새 보안 규칙을 게시하기 전이면 나머지 기능은 그대로 쓰게 한다
         });
         stops.push(stop);
       };
-      table("library", d => d); table("removed", d => d); // 내 목록과, 본인이 공개한 다른 가족의 목록만 받는다 (나머지는 보안 규칙이 막는다). 관리자는 모두 받는다
+      table("library", d => d); table("removed", d => d);
+      // 내 목록과, 본인이 공개한 다른 가족의 목록만 받는다 (나머지는 보안 규칙이 막는다). 관리자는 모두 받는다
       on(ref("readers", S.email), s => { S.mine = s.data() || {}; ready(); });
-      table("others", d => d.books || {}, S.admin ? undefined : query(collection(db, "readers"), where("share", "==", true)), "readers");
+      const readers = collection(db, "readers");
+      if (S.admin) table("others", d => d.books || {}, readers);
+      else table("others", d => d.books || {}, query(readers, where("share", "==", true)), async got => {
+        // 가족 전체 목록은 관리자만 읽으므로 공개한 사람의 이름만 하나씩 확인한다. 가족에서 빠진 사람은 이름이 없어서 보이지 않는다
+        const names = await Promise.all(Object.keys(got).filter(m => m !== S.email).map(m =>
+          getDoc(ref("members", m)).then(d => d.exists() && [m, d.data().name], e => { console.error(e); return false; })));
+        return () => { S.members = { ...Object.fromEntries(names.filter(Boolean)), [S.email]: S.name }; };
+      });
       if (S.admin) on(collection(db, "requests"), s => { S.requests = Object.fromEntries(s.docs.map(d => [d.id, d.data().name])); notify(S, "members"); });
     };
     const ready = () => {
@@ -64,6 +79,7 @@ export function watch(notify) {
     on(ref("members", S.email), async s => { // 승인되면 새로고침 없이 바로 들어오고, 빠지면 바로 나간다
       if (s.exists() || S.admin) {
         if (S.admin && !s.exists() && !s.metadata.fromCache) setDoc(ref("members", S.email), { name: S.name, at: serverTimestamp() }).catch(fail);
+        if (!S.admin) { S.name = s.data().name; S.members = { ...S.members, [S.email]: S.name }; if (entered) notify(S, "members"); }
         if (!entered) { entered = true; enter(); }
         return;
       }

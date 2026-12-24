@@ -305,6 +305,8 @@
   // ---------- 화면 ----------
   const people = () => Object.entries(me.members).sort((a, b) => (b[0] === me.email) - (a[0] === me.email) || a[1].localeCompare(b[1], "ko")); // 나를 맨 앞에
 
+  const registrants = () => [...new Map(books.filter(b => b.by).map(b => [b.by, nameOf(b.by, b.byName)]))].sort((a, b) => a[1].localeCompare(b[1], "ko")).map(([m, name]) => [esc(m), esc(name)]); // 책을 등록한 사람
+
   // ---------- 내 독서 ----------
   let who = "", shelf = "reading";
   function viewMine() {
@@ -427,7 +429,7 @@
       ${sel("size", [["", "분량 전체"], ["얇음", "얇음 (~200쪽)"], ["보통", "보통 (~400쪽)"], ["두꺼움", "두꺼움 (400쪽~)"]])}
       ${isMember() ? sel("mine", [["", "내 독서 전체"], ["none", "안 담은 책"], ...Object.entries(MINE)]) : ""}
       ${sel("own", [["", "보유 전체"], ["yes", "보유"], ["no", "미보유"]])}
-      ${isMember() ? sel("by", [["", "등록한 사람 전체"], ["base", "처음 목록"], ...people().map(([m, name]) => [esc(m), esc(name)])]) : ""}
+      ${isMember() ? sel("by", [["", "등록한 사람 전체"], ["base", "처음 목록"], ...registrants()]) : ""}
       <a class="btn" href="#/add">+ 새 책 추가</a>
     </div><div id="list"></div><div id="gone"></div>`;
     const draw = () => {
@@ -447,7 +449,7 @@
       });
       const back = isMember() ? Object.entries(state.removed).filter(([n]) => me.admin || (state.library[n] || {}).by === me.email) : [], $gone = document.getElementById("gone");
       const open = !!$gone.querySelector("details[open]");
-      $gone.innerHTML = back.length ? `<details ${open ? "open" : ""}><summary>삭제한 책 (${back.length})</summary><div class="list">${back.map(([n, d]) => `<div class="mrow"><span class="t"><b>${esc(d.title)}</b><span class="sub">${esc(nameOf(d.by))} 삭제</span></span><button class="btn sm" type="button" data-back="${esc(n)}">되돌리기</button></div>`).join("")}</div></details>` : "";
+      $gone.innerHTML = back.length ? `<details ${open ? "open" : ""}><summary>삭제한 책 (${back.length})</summary><div class="list">${back.map(([n, d]) => `<div class="mrow"><span class="t"><b>${esc(d.title)}</b><span class="sub">${esc(nameOf(d.by, "관리자"))} 삭제</span></span><button class="btn sm" type="button" data-back="${esc(n)}">되돌리기</button></div>`).join("")}</div></details>` : "";
       $gone.querySelectorAll("[data-back]").forEach(x => x.onclick = () => { x.disabled = true; fam.restoreBook(x.dataset.back).then(() => toast("목록에 되돌렸어요."), e => { x.disabled = false; failed(e); }); });
     };
     live = what => { if (what === "state") draw(); };
@@ -579,18 +581,23 @@
   function viewFamily() {
     if (!isMember()) { $app.innerHTML = `<div class="panel-card login"><h1>가족 로그인</h1>${gate()}</div>`; mountLogin(); return; }
     const draw = () => {
+      if (!me.admin) { // 등록된 가족과 요청은 관리자만 본다 (보안 규칙도 막는다)
+        $app.innerHTML = `<h1>내 계정</h1><div class="list"><div class="mrow"><span class="ava">${esc(me.name.slice(0, 1))}</span><span class="t"><b>${esc(me.name)}</b><span class="sub">${esc(me.email)}</span></span></div></div>
+          <div class="btns"><button class="btn" type="button" data-do="logout">로그아웃</button></div>`;
+        return;
+      }
       const byName = o => Object.entries(o).sort((a, b) => a[1].localeCompare(b[1], "ko")), reqs = byName(me.requests);
       const input = (name, label) => `<input class="nm" maxlength="20" value="${esc(name)}" aria-label="${esc(label)}">`;
       $app.innerHTML = `<h1>가족</h1>
         ${reqs.length ? `<h2>등록 요청 (${reqs.length})</h2><div class="list">${reqs.map(([m, name]) => `<div class="mrow" data-m="${esc(m)}"><span class="ava">${esc(name.slice(0, 1))}</span><span class="t">${input(name, `${m} 이름`)}<span class="sub">${esc(m)}</span></span>
           <button class="btn primary sm" type="button" data-f="ok">승인</button><button class="btn sm" type="button" data-f="no">거절</button></div>`).join("")}</div>` : ""}
-        <h2>등록된 가족</h2><div class="list">${byName(me.members).map(([m, name]) => `<div class="mrow" data-m="${esc(m)}"><span class="ava">${esc(name.slice(0, 1))}</span><span class="t">${me.admin ? input(name, `${m} 이름`) : `<b>${esc(name)}</b>`}<span class="sub">${esc(m)}${m === me.email ? " · 나" : ""}</span></span>
-          ${me.admin ? `<button class="btn sm" type="button" data-f="name">이름 저장</button>${m === me.email ? "" : `<button class="btn sm" type="button" data-f="out">빼기</button>`}` : ""}</div>`).join("")}</div>
-        ${me.admin ? `<h2>가족 추가</h2><form class="panel-card addm" id="addm"><label class="fld"><span>구글 이메일</span><input name="email" type="email" required autocomplete="off"></label><label class="fld"><span>이름</span><input name="name" maxlength="20" required autocomplete="off"></label><button class="btn primary">추가</button></form>
-        <p class="note">미리 추가한 사람은 구글로 로그인하면 바로 들어와요. 추가하지 않았어도 로그인한 뒤 "가족 등록 요청"을 누르면 위에 나타나니, 아는 이메일인지 확인하고 승인하세요.</p>` : ""}
+        <h2>등록된 가족</h2><div class="list">${byName(me.members).map(([m, name]) => `<div class="mrow" data-m="${esc(m)}"><span class="ava">${esc(name.slice(0, 1))}</span><span class="t">${input(name, `${m} 이름`)}<span class="sub">${esc(m)}${m === me.email ? " · 나" : ""}</span></span>
+          <button class="btn sm" type="button" data-f="name">이름 저장</button>${m === me.email ? "" : `<button class="btn sm" type="button" data-f="out">빼기</button>`}</div>`).join("")}</div>
+        <h2>가족 추가</h2><form class="panel-card addm" id="addm"><label class="fld"><span>구글 이메일</span><input name="email" type="email" required autocomplete="off"></label><label class="fld"><span>이름</span><input name="name" maxlength="20" required autocomplete="off"></label><button class="btn primary">추가</button></form>
+        <p class="note">미리 추가한 사람은 구글로 로그인하면 바로 들어와요. 추가하지 않았어도 로그인한 뒤 "가족 등록 요청"을 누르면 위에 나타나니, 아는 이메일인지 확인하고 승인하세요.</p>
         <div class="btns"><button class="btn" type="button" data-do="logout">로그아웃</button></div>`;
       const add = document.getElementById("addm");
-      if (add) add.onsubmit = e => {
+      add.onsubmit = e => {
         e.preventDefault(); const { email, name } = add.elements;
         fam.addMember(email.value, name.value).then(() => toast("추가했어요."), failed);
       };

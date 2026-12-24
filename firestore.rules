@@ -14,10 +14,11 @@ service cloud.firestore {
     function short(v, max) { return v is string && v.size() <= max; }
     function text(d) { return d.text is string && d.text.size() > 0 && d.text.size() <= 20000; }
 
-    // 등록된 가족. 문서 이름 = 구글 이메일(소문자)
+    // 등록된 가족. 문서 이름 = 구글 이메일(소문자). 전체 목록은 관리자만 보고, 다른 가족은 내 독서를 공개한 사람의 이름만 확인한다.
     match /members/{email} {
-      allow get: if family() || (google() && email == me());
-      allow list: if family();
+      allow get: if admin() || (google() && email == me())
+        || (family() && get(/databases/$(db)/documents/readers/$(email)).data.get('share', false) == true);
+      allow list: if admin();
       allow create, update: if admin() && request.resource.data.keys().hasOnly(['name', 'at']) && name(request.resource.data);
       allow delete: if admin();
     }
