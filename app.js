@@ -148,9 +148,9 @@
   }
   function mountLogin() {
     const box = document.getElementById("gsi"); if (!box) return;
-    fam.googleButton(box, loginFailed).catch(e => {
-      console.warn(e); box.innerHTML = `<button class="gbtn" type="button" data-do="login">${G_LOGO}<span>Google 계정으로 로그인</span></button>`;
-    });
+    const popup = e => { console.warn(e); box.innerHTML = `<button class="gbtn" type="button" data-do="login">${G_LOGO}<span>Google 계정으로 로그인</span></button>`; };
+    // 클라이언트 ID가 Firebase에서 허용되지 않았으면 팝업 방식 버튼으로 바꿔 준다
+    fam.googleButton(box, e => { loginFailed(e); if (e.code === "auth/invalid-credential") popup(e); }).catch(popup);
   }
   const LOGIN_ERR = { "auth/popup-blocked": "로그인 창이 막혔어요. 팝업을 허용한 뒤 다시 눌러주세요.", "auth/unauthorized-domain": "이 주소가 Firebase의 승인된 도메인에 없어요.",
     "auth/network-request-failed": "인터넷 연결을 확인해 주세요." };
