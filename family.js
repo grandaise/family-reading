@@ -1,20 +1,20 @@
 /* 구글 로그인과 가족 기록 (Firebase Authentication + Firestore).
    members/{이메일}: 등록된 가족 · requests/{이메일}: 등록 요청
    state/shelf: 보유 · books/{책 번호}/posts: 독후 정리·대화
-   library/{책 번호}: 가족이 등록한 책 · removed/{책 번호}: 목록에서 삭제한 책 · readers/{이메일}: 개인 독서 목록 · coverq/{책 번호}: 표지를 찾아야 하는 책
+   library/{책 번호}: 가족이 등록한 책 · removed/{책 번호}: 목록에서 삭제한 책 · readers/{이메일}: 개인 독서 목록(본인이 공개해야 다른 가족이 봄, 관리자는 항상) · coverq/{책 번호}: 표지를 찾아야 하는 책
    (state/plan 과 shelf.status 는 예전 3년 일정의 기록이라 쓰지 않는다)
    누가 무엇을 할 수 있는지는 firestore.rules 가 정한다. */
 import { config, googleClientId } from "./firebase-config.js";
 import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
 import { getAuth, GoogleAuthProvider, onAuthStateChanged, signInWithCredential, signInWithPopup, signOut } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
 import {
-  getFirestore, collection, doc, getDoc, setDoc, addDoc, updateDoc, deleteDoc, onSnapshot, query, orderBy, writeBatch, serverTimestamp, deleteField,
+  getFirestore, collection, doc, getDoc, setDoc, addDoc, updateDoc, deleteDoc, onSnapshot, query, where, orderBy, writeBatch, serverTimestamp, deleteField,
 } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
 
 export const configured = !!config;
 let auth, db, stops = [];
 // status: loading(확인 중) · out(로그인 전) · guest(로그인했지만 미등록) · member(가족) · error(연결 실패)
-const EMPTY = { shelf: null, library: null, removed: null, readers: null }; // null = 아직 못 받음
+const EMPTY = { shelf: null, library: null, removed: null, mine: null, others: null }; // null = 아직 못 받음
 const S = { status: "loading", email: "", name: "", admin: false, requested: false, members: {}, requests: {}, needRules: false, ...EMPTY };
 const ref = (...p) => doc(db, ...p);
 const clean = (name, fallback) => ((name || "").trim() || fallback).slice(0, 20);
@@ -43,18 +43,21 @@ export function watch(notify) {
         notify(S, "members");
       });
       on(ref("state", "shelf"), s => { S.shelf = s.data() || {}; ready(); });
-      const table = (name, pick) => {
-        const stop = onSnapshot(collection(db, name), s => { if (t === turn) { S[name] = Object.fromEntries(s.docs.map(d => [d.id, pick(d.data())])); ready(); } }, e => {
+      const table = (name, pick, from, path = name) => {
+        const stop = onSnapshot(from || collection(db, path), s => { if (t === turn) { S[name] = Object.fromEntries(s.docs.map(d => [d.id, pick(d.data())])); ready(); } }, e => {
           if (e.code !== "permission-denied" || t !== turn) return fail(e);
           S[name] = {}; S.needRules = true; ready(); // 새 보안 규칙을 게시하기 전이면 나머지 기능은 그대로 쓰게 한다
         });
         stops.push(stop);
       };
-      table("library", d => d); table("removed", d => d); table("readers", d => d.books || {});
+      table("library", d => d); table("removed", d => d); // 내 목록과, 본인이 공개한 다른 가족의 목록만 받는다 (나머지는 보안 규칙이 막는다). 관리자는 모두 받는다
+      on(ref("readers", S.email), s => { S.mine = s.data() || {}; ready(); });
+      table("others", d => d.books || {}, S.admin ? undefined : query(collection(db, "readers"), where("share", "==", true)), "readers");
       if (S.admin) on(collection(db, "requests"), s => { S.requests = Object.fromEntries(s.docs.map(d => [d.id, d.data().name])); notify(S, "members"); });
     };
     const ready = () => {
       if (Object.keys(EMPTY).some(k => !S[k])) return;
+      S.readers = { ...S.others, [S.email]: S.mine.books || {} }; S.share = !!S.mine.share;
       const first = S.status !== "member"; S.status = "member"; notify(S, first ? "auth" : "state");
     };
     let entered = false;
@@ -134,6 +137,7 @@ export const restoreBook = n => deleteDoc(ref("removed", String(n)));
 export const setMine = (n, st, keep) => setDoc(ref("readers", S.email), {
   books: { [n]: st || keep ? { st, at: Date.now(), ...(st !== "reading" && { goal: deleteField() }) } : deleteField() },
 }, { merge: true });
+export const setShare = on => setDoc(ref("readers", S.email), { share: on }, { merge: true });
 // 읽는 중인 책의 목표일 (YYYY-MM-DD, 비우면 지움). synced: 캘린더에서 읽어 온 날짜
 export const setGoal = (n, goal, synced) => setDoc(ref("readers", S.email), { books: { [n]: { goal: goal || deleteField(), ...(synced && { evGoal: goal }) } } }, { merge: true });
 // 구글 캘린더 일정 (calendar.js)
