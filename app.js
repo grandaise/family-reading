@@ -323,10 +323,10 @@
       const move = { want: ["reading", "읽기 시작"], reading: ["done", "완독"], done: ["reading", "다시 읽기"] }, day = b => new Date(atOf(b));
       const item = b => {
         const goal = goalOf(b.n, who);
-        return `<div class="card withcover">${thumb(b)}<div class="cbody"><h3><a class="plain" href="#/book/${b.n}">${esc(b.title)}</a></h3><div class="meta">${metaOf(b)}</div>
+        return `<div class="card withcover">${thumb(b)}<div class="cbody"><h3><a class="plain" href="#/book/${b.n}">${esc(b.title)}</a></h3><div class="meta">${metaOf(b)}</div>${shelf === "reading" ? chips(b) : ""}
           ${shelf === "done" ? `<div class="meta">${day(b).toLocaleDateString("ko-KR", { month: "long", day: "numeric" })} 완독</div>` : ""}
           ${shelf === "reading" ? (self ? `<div class="goalrow">${goalInput(b, goal)}${goalChip(goal)}</div>` : goal ? `<div class="goalrow"><span class="meta">목표일 ${esc(goal)}</span>${goalChip(goal)}</div>` : "") : ""}
-          ${self ? `<div class="bactions"><button class="btn sm" type="button" data-n="${b.n}" data-to="${move[shelf][0]}">${move[shelf][1]}</button><button class="btn sm" type="button" data-n="${b.n}" data-to="" aria-label="${esc(b.title)} 목록에서 빼기">빼기</button></div>` : ""}</div></div>`;
+          ${self || shelf === "reading" ? `<div class="bactions">${shelf === "reading" ? `<a class="btn sm primary open" href="#/book/${b.n}">책 보기 · 독후 정리</a>` : ""}${self ? `<button class="btn sm" type="button" data-n="${b.n}" data-to="${move[shelf][0]}">${move[shelf][1]}</button><button class="btn sm" type="button" data-n="${b.n}" data-to="" aria-label="${esc(b.title)} 목록에서 빼기">빼기</button>` : ""}</div>` : ""}</div></div>`;
       };
       const cur = lists[shelf], soon = self ? lists.reading.filter(b => { const g = goalOf(b.n); return g && daysTo(g) <= 7; }) : [];
       const left = b => { const d = daysTo(goalOf(b.n)); return d < 0 ? `${-d}일 지났어요` : d ? `${d}일 남았어요` : "오늘이에요"; };
@@ -339,7 +339,7 @@
         ${self && shelf === "reading" ? calBar() : ""}
         ${!cur.length ? `<p class="note">${self ? `${empty} <a href="#/all">전체 목록</a>에서 책을 골라 담을 수 있어요.` : "아직 담은 책이 없어요."}</p>`
           : shelf === "done" ? years.map(y => { const l = cur.filter(b => day(b).getFullYear() === y); return `<h2>${y}년 (${l.length}권)</h2><div class="grid">${l.map(item).join("")}</div>`; }).join("")
-          : `<div class="grid">${cur.map(item).join("")}</div>`}
+          : `<div class="grid ${shelf === "reading" ? "now" : ""}">${cur.map(item).join("")}</div>`}
         ${self ? `<div class="calbar share"><label class="switch"><input type="checkbox" id="share" ${state.share ? "checked" : ""}><b>가족에게 내 독서 공개</b></label>
           <span>${state.share ? "등록된 가족 모두가 내가 담은 책과 목표일, 완독 목록을 볼 수 있어요." : "켜면 등록된 가족 모두가 내가 담은 책과 목표일, 완독 목록을 볼 수 있어요."} 책에 남긴 독후 정리와 대화는 이 설정과 상관없이 가족이 함께 봐요.</span></div>` : ""}`;
       $app.querySelectorAll("[data-who]").forEach(x => x.onclick = () => { who = x.dataset.who; draw(); });
@@ -631,7 +631,7 @@
   function route(top) {
     live = null; if (postStop) { postStop(); postStop = null; }
     const h = location.hash.replace(/^#\/?/, "");
-    const tab = h.startsWith("all") ? "all" : h.startsWith("help") ? "help" : h.startsWith("best") ? "best" : /^(book|family|add|edit)/.test(h) ? "" : "mine";
+    const tab = h.startsWith("all") ? "all" : h.startsWith("best") ? "best" : /^(book|family|add|edit|help)/.test(h) ? "" : "mine";
     document.querySelectorAll(".tabs .tab").forEach(a => a.classList.toggle("on", a.dataset.tab === tab));
     const m = h.match(/^book\/(\d+)/);
     const ed = h.match(/^edit\/(\d+)/);
@@ -639,7 +639,8 @@
     else if (ed) viewForm(+ed[1]);
     else if (h.startsWith("add")) viewForm(0, new URLSearchParams(h.split("?")[1] || ""));
     else if (h.startsWith("family")) viewFamily();
-    else ({ all: viewAll, best: viewBest, mine: viewMine, help: viewHelp })[tab]();
+    else if (h.startsWith("help")) viewHelp();
+    else ({ all: viewAll, best: viewBest, mine: viewMine })[tab]();
     if (top !== false) window.scrollTo(0, 0);
   }
   async function start(force) {
