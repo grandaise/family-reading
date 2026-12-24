@@ -121,8 +121,60 @@
     return `<span class="chip ${d < 0 ? "late" : d <= 7 ? "reading" : ""}">${d < 0 ? `목표일 ${-d}일 지남` : d ? `D-${d}` : "오늘까지"}</span>`;
   }
   const goalInput = (b, goal) => `<label class="goal"><span>목표일</span><input type="date" min="${today()}" data-goal="${b.n}" value="${esc(goal)}" aria-label="${esc(b.title)} 목표일"></label>`;
-  const bindGoals = el => el.querySelectorAll("[data-goal]").forEach(x => x.onchange = () => { if (x.validity.valid) fam.setGoal(x.dataset.goal, x.value).catch(failed); });
-  const setMine = (n, st) => fam.setMine(n, st).catch(failed);
+  const bindGoals = el => el.querySelectorAll("[data-goal]").forEach(x => x.onchange = () => {
+    if (x.validity.valid) withCal(x.dataset.goal, calOn(), () => fam.setGoal(x.dataset.goal, x.value));
+  });
+  const entry = n => (state.readers[me.email] || {})[n] || {};
+  const setMine = (n, st) => { const ev = !!entry(n).ev; return withCal(n, ev && st !== "reading", () => fam.setMine(n, st, ev)); };
+
+  // ---------- 구글 캘린더 ----------
+  const CAL_KEY = "fr-cal-on"; // 이 기기에서 캘린더를 연결한 계정. 다른 기기에서 연결했으면 일정이 있는 것으로 안다
+  let cal = null, calBusy = false, calAt = 0;
+  const calItems = () => Object.keys(state.readers[me.email] || {}).filter(n => { const x = entry(n); return x.goal || x.ev || x.evGoal; });
+  const calRead = n => { const b = books.find(x => x.n === +n); return { x: entry(n), title: b ? b.title : "책", url: `${location.origin}${location.pathname}#/book/${n}` }; };
+  function calOn() {
+    if (!cal || !isMember()) return false;
+    try { if (localStorage.getItem(CAL_KEY) === me.email) return true; } catch (e) { }
+    return calItems().some(n => entry(n).ev);
+  }
+  const calSet = on => { try { on ? localStorage.setItem(CAL_KEY, me.email) : localStorage.removeItem(CAL_KEY); } catch (e) { } };
+  const CAL_ERR = { "api-off": "구글 설정에서 캘린더 기능이 아직 꺼져 있어요. 아빠에게 알려주세요.", denied: "캘린더 사용을 허용하지 않아서 넣지 못했어요.",
+    popup_failed_to_open: "구글 창이 막혔어요. 내 독서에서 버튼을 눌러 다시 해주세요.", popup_closed: "구글 창이 닫혀서 캘린더에는 아직 넣지 못했어요.",
+    expired: "캘린더 연결 시간이 끝났어요. 버튼을 다시 눌러주세요.", "not-ready": "구글에 연결하는 중이에요. 잠시 뒤 다시 눌러주세요." };
+  const calFailed = e => { console.error(e); toast(CAL_ERR[e.code] || `캘린더에 반영하지 못했어요. (${e.code || e.name})`, 6000); };
+  // 기록을 저장하고, 필요하면(use) 캘린더도 맞춘다. 허용 창은 누른 순간에 열어야 해서 저장보다 먼저 부른다
+  function withCal(n, use, write) {
+    const ask = use && cal ? cal.token(me.email) : null; if (ask) ask.catch(() => { });
+    return write().then(() => ask && ask.then(() => cal.sync([n], calRead)).then(() => live && live("state"), calFailed), failed);
+  }
+  async function calSync() { // 버튼을 눌렀을 때: 넣고, 바꾸고, 캘린더에서 바꾼 날짜를 가져온다
+    const ask = cal.token(me.email); calBusy = true; live && live("cal");
+    try {
+      await ask; const first = !calOn(); calSet(true); calAt = Date.now(); const moved = await cal.sync(calItems(), calRead);
+      toast(first ? "구글 캘린더와 연결했어요." : moved ? `캘린더에서 바꾼 날짜 ${moved}개를 가져왔어요.` : "캘린더와 맞췄어요.");
+    } catch (e) { calFailed(e); } finally { calBusy = false; live && live("cal"); }
+  }
+  async function calUnlink() {
+    if (!confirm("구글 캘린더 연결을 끊을까요? 캘린더에 넣은 독서 일정은 지워지고, 목표일은 여기에 남아요.")) return;
+    const ask = cal.token(me.email); calBusy = true; live && live("cal");
+    try { await ask; await cal.unlink(calItems(), calRead); calSet(false); toast("캘린더 연결을 끊었어요."); }
+    catch (e) { calFailed(e); } finally { calBusy = false; live && live("cal"); }
+  }
+  function calWake() { // 허용이 살아 있는 동안에는 화면을 열 때 알아서 맞춘다 (1분에 한 번까지)
+    if (!cal || !isMember() || !books.length) return;
+    cal.prepare().catch(() => { });
+    if (calOn() && cal.hasToken(me.email) && Date.now() - calAt > 6e4) { calAt = Date.now(); cal.sync(calItems(), calRead).then(m => { if (m) toast(`캘린더에서 바꾼 날짜 ${m}개를 가져왔어요.`); }, e => console.error(e)); }
+    if (live) live("cal");
+  }
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) calWake(); });
+  function calBar() {
+    if (!cal || inApp) return "";
+    const off = calBusy ? "disabled" : "", wait = calItems().filter(n => cal.pending(entry(n))).length;
+    if (!calOn()) return calItems().length || Object.values(state.readers[me.email] || {}).some(x => x.st === "reading")
+      ? `<div class="calbar"><span>목표일을 내 구글 캘린더에 넣으면 일주일 전에 알려줘요.</span><button class="btn sm primary" type="button" data-cal="sync" ${off}>구글 캘린더 연결</button></div>` : "";
+    return `<div class="calbar"><span>${wait ? `캘린더에 아직 반영하지 않은 책이 ${wait}권 있어요.` : "구글 캘린더와 연결돼 있어요."}</span>
+      <button class="btn sm ${wait ? "primary" : ""}" type="button" data-cal="sync" ${off}>${calBusy ? "맞추는 중…" : wait ? "캘린더에 반영" : "캘린더에서 바꾼 날짜 가져오기"}</button><button class="link" type="button" data-cal="unlink" ${off}>연결 끊기</button></div>`;
+  }
   function onFamily(s, what) {
     me = s;
     if (what !== "members") {
@@ -135,11 +187,12 @@
     applyState();
     if (isMember()) shareOldOwned();
     renderProgress();
+    if (what === "auth") calWake();
     if (what === "auth" || !live) route(false); else live(what);
   }
   function loadFamily() {
     // GitHub Pages는 파일을 10분간 캐시하게 한다. 배포 직후 새 app.js와 예전 family.js가 섞이지 않도록 새 파일인지 먼저 확인한다
-    Promise.all(["family.js", "firebase-config.js"].map(f => fetch(f, { cache: "no-cache" }).catch(() => { }))).then(() => import("./family.js")).then(m => { fam = m; m.watch(onFamily); })
+    Promise.all(["family.js", "firebase-config.js", "calendar.js"].map(f => fetch(f, { cache: "no-cache" }).catch(() => { }))).then(() => import("./family.js")).then(m => { fam = m; m.watch(onFamily); return import("./calendar.js").then(c => { cal = c; calWake(); }, e => console.error(e)); })
       .catch(e => { console.error(e); onFamily({ ...me, status: "error" }, "auth"); });
   }
   function drawAccount() {
@@ -289,6 +342,7 @@
         ${people().length > 1 ? `<div class="seg people" role="group" aria-label="누구의 목록">${people().map(([m, name]) => `<button type="button" data-who="${esc(m)}" class="${m === who ? "on" : ""}" aria-pressed="${m === who}">${m === me.email ? "나" : esc(name)}</button>`).join("")}</div>` : ""}
         ${soon.length ? `<div class="notice soon">${soon.map(b => `<div>「${esc(b.title)}」 목표일이 ${left(b)}.</div>`).join("")}</div>` : ""}
         <div class="stats three">${[["reading", "읽는 중", "reading"], ["want", "읽고 싶어요", ""], ["done", "완독", "ok"]].map(([st, l, c]) => `<button type="button" class="stat ${c} ${shelf === st ? "on" : ""}" data-shelf="${st}" aria-pressed="${shelf === st}">${l} <b>${lists[st].length}</b></button>`).join("")}</div>
+        ${self && shelf === "reading" ? calBar() : ""}
         ${!cur.length ? `<p class="note">${self ? `${empty} <a href="#/all">전체 목록</a>에서 책을 골라 담을 수 있어요.` : "아직 담은 책이 없어요."}</p>`
           : shelf === "done" ? years.map(y => { const l = cur.filter(b => day(b).getFullYear() === y); return `<h2>${y}년 (${l.length}권)</h2><div class="grid">${l.map(item).join("")}</div>`; }).join("")
           : `<div class="grid">${cur.map(item).join("")}</div>`}`;
@@ -299,10 +353,11 @@
         toast(to === "done" ? "완독했어요! 완독 목록에 담았어요." : to ? "읽는 중으로 옮겼어요. 목표일도 정해보세요." : "내 독서에서 뺐어요.");
       });
       bindGoals($app);
+      $app.querySelectorAll("[data-cal]").forEach(x => x.onclick = () => x.dataset.cal === "sync" ? calSync() : calUnlink());
     };
     live = what => { // 날짜를 고르는 중에 다른 가족의 기록이 들어와도 입력 칸을 다시 그리지 않는다
       const f = document.activeElement;
-      if (what === "state" && f && f.matches("[data-goal]") && f.value !== goalOf(f.dataset.goal)) return;
+      if (what !== "members" && f && f.matches("[data-goal]") && f.value !== goalOf(f.dataset.goal)) return;
       draw();
     };
     draw();
@@ -566,6 +621,7 @@
     <h2>독후 정리 · 가족 대화</h2><p>책 화면 아래 칸에 쓰고 <b>등록</b>을 누르세요. <b>독후 정리 양식 넣기</b>를 누르면 아래 양식이 들어가요. 쓰던 글은 등록하기 전까지 그 기기에 남아 있고, 등록된 가족만 볼 수 있어요.</p><pre class="tpl">${esc(TEMPLATE)}</pre>
     <h2>내 독서</h2><p><a href="#/all">전체 목록</a>의 책마다 있는 <b>+ 내 독서에 담기</b>나 책 화면의 <b>내 독서</b>에서 <b>읽고 싶어요 · 읽는 중 · 완독</b>을 고르세요. 다른 가족의 목록도 볼 수 있고, 내 목록은 나만 바꿀 수 있어요.</p>
     <h2>목표일</h2><p><b>읽는 중</b>인 책에 다 읽고 싶은 날짜를 직접 정할 수 있어요. 정하지 않아도 돼요. 일주일 안으로 다가오면 내 독서 화면 위에 알려줘요.</p>
+    <p>내 독서의 <b>구글 캘린더 연결</b>을 누르면 목표일이 내 구글 캘린더에 들어가고, 일주일 전 아침 9시에 캘린더 앱이 알려줘요(일주일이 안 남았으면 하루 전). 여기서 목표일을 바꾸면 캘린더도 바뀌어요. 캘린더에서 날짜를 바꿨으면 <b>캘린더에서 바꾼 날짜 가져오기</b>를 누르세요. 휴대폰에서는 구글 캘린더 앱의 알림이 켜져 있어야 해요.</p>
     <h2>책 등록 · 수정 · 삭제</h2><ul>
       <li><b>등록:</b> 등록된 가족은 누구나 오른쪽 위 <a href="#/add">+ 새 책</a>에서 할 수 있어요. 베스트셀러 탭의 <b>+ 목록에 추가</b>를 누르면 칸이 채워져요.</li>
       <li><b>수정:</b> 등록한 사람만 책 화면의 <b>책 정보 수정</b>에서 고칠 수 있어요. 표지도 여기서 바꿔요. 처음 목록의 책은 아빠가 고쳐요.</li>
@@ -593,7 +649,7 @@
       // 표지 데이터와 책 목록을 함께 기다린 뒤 그림 (캐시로 목록이 먼저 오면 표지가 글자 자리표시로 그려지던 문제)
       const [at] = await Promise.all([load(force), loadCovers()]);
       document.getElementById("updated").textContent = `업데이트 ${new Date(at).toLocaleTimeString("ko-KR", { timeStyle: "short" })}` + (staleMsg ? ` · 최신 정보를 못 받아 저장된 내용을 보여주고 있어요 (${staleMsg})` : "");
-      applyState(); if (isMember()) shareOldOwned(); renderProgress(); route();
+      applyState(); if (isMember()) shareOldOwned(); renderProgress(); route(); calWake();
     } catch (e) {
       $app.innerHTML = `<p class="notice">${esc(e.message)}</p><p class="muted">아래 "새로고침"을 눌러 다시 해주세요.</p>`;
     }
