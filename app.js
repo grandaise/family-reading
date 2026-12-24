@@ -526,7 +526,7 @@
       <h2>독후 정리와 가족 대화</h2><div id="talk"></div>`;
     drawStatus(n);
     live = what => { if (what === "state") drawStatus(n); };
-    if (isMember()) viewTalk(n); else { document.getElementById("talk").innerHTML = `<div class="panel-card">${gate()}</div>`; mountLogin(); }
+    if (isMember()) viewTalk(n); else { document.getElementById("talk").innerHTML = `<div class="panel-card login">${gate()}</div>`; mountLogin(); }
     if (!coverOf(b)) findCover(b).then(u => {
       if (!u || !document.getElementById("dCover")) return;
       document.getElementById("dCover").innerHTML = thumb(b, "xl");
