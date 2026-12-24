@@ -12,11 +12,6 @@
   let staleMsg = "";
   const $app = document.getElementById("app");
   let issues = [], raw = [], books = [], covers = {}; // issues = GitHub 이슈의 책, raw = 가족이 등록·수정·삭제한 것을 합친 목록, books = 보유 표시까지 덧입힌 것
-  // 브라우저에서 직접 찾은 표지 (data/covers.json 에 없을 때만)
-  const LC_KEY = "fr-covers-v1";
-  let localCovers = {};
-  try { localCovers = JSON.parse(localStorage.getItem(LC_KEY) || "{}"); } catch (e) { localCovers = {}; }
-
   const TEMPLATE = `## 한 줄 요약
 ## 인상 깊은 문장 (쪽수)
 ## 내 생각
@@ -67,8 +62,9 @@
     return r.json();
   }
 
-  async function loadCovers() {
-    try { const r = await fetch("data/covers.json", { cache: "no-cache" }); if (r.ok) covers = await r.json(); } catch (e) { covers = {}; }
+  async function loadCovers() { // family-covers = 가족이 등록한 책의 표지
+    const get = f => fetch(f, { cache: "no-cache" }).then(r => r.ok ? r.json() : {}).catch(() => ({}));
+    covers = Object.assign({}, ...await Promise.all(["data/covers.json", "data/family-covers.json"].map(get)));
   }
   async function fetchIssues(label) {
     let all = [], page = 1;
@@ -186,7 +182,7 @@
     if (!issues.length) return; // 책 목록이 아직이면 start()가 그린다
     applyState();
     if (isMember()) shareOldOwned();
-    renderProgress();
+    renderProgress(); sweepCovers();
     if (what === "auth") calWake();
     if (what === "auth" || !live) route(false); else live(what);
   }
@@ -270,29 +266,24 @@
   }
 
   // ---------- 표지 ----------
-  const coverOf = b => b.cover || (covers[b.n] && covers[b.n].cover) || localCovers[b.n] || "";
+  const coverOf = b => b.cover || (covers[b.n] && covers[b.n].cover) || "";
   const initial = b => esc(b.title.replace(/^[^가-힣A-Za-z0-9]+/, "").slice(0, 1));
   function thumb(b, cls = "") {
     const u = coverOf(b), cat = esc(b.cats[0] || "");
     return u ? `<img class="cover ${cls}" src="${esc(u)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.outerHTML='<span class=&quot;cover ph ${cls} ${cat}&quot;>${initial(b)}</span>'">`
       : `<span class="cover ph ${cls} ${cat}" aria-hidden="true">${initial(b)}</span>`;
   }
-  async function findCover(b) {
-    if (coverOf(b) || b.n in localCovers) return coverOf(b);
-    const u = await searchCover(b); if (u === null) return "";
-    localCovers[b.n] = u; try { localStorage.setItem(LC_KEY, JSON.stringify(localCovers)); } catch (e) { }
-    return u;
-  }
-  async function searchCover(b) { // 없으면 "", 확인하지 못했으면 null
-    try {
-      const t = b.title.replace(/\s*\([^)]*\)\s*/g, " ").trim();
-      const q = `intitle:${t}` + (b.author ? ` inauthor:${b.author.split(" ").pop()}` : "");
-      const r = await fetch("https://www.googleapis.com/books/v1/volumes?maxResults=10&printType=books&q=" + encodeURIComponent(q), { signal: AbortSignal.timeout(5000) });
-      if (!r.ok) return null;
-      const d = await r.json(), key = t.replace(/\s/g, "").slice(0, 4);
-      const it = (d.items || []).find(i => i.volumeInfo && i.volumeInfo.imageLinks && (i.volumeInfo.title || "").replace(/\s/g, "").includes(key));
-      return it ? (it.volumeInfo.imageLinks.thumbnail || it.volumeInfo.imageLinks.smallThumbnail).replace("http://", "https://").replace("&edge=curl", "") : "";
-    } catch (e) { return null; }
+  // 내가 등록한 책에 표지가 없으면 찾아 달라고 올려 두고, 찾아졌으면 책 정보로 옮긴다
+  const asked = new Set();
+  function sweepCovers() {
+    if (!isMember()) return;
+    for (const b of raw) {
+      if (b.by !== me.email || b.cover) continue;
+      const found = (covers[b.n] || {}).cover, key = [b.n, b.title, b.author, b.publisher, found].join("|");
+      if (asked.has(key)) continue;
+      asked.add(key);
+      (found ? fam.setCover(b.n, found) : fam.askCover(b.n, b)).catch(e => console.error(e));
+    }
   }
   const q = b => encodeURIComponent(b.title.replace(/\s*\([^)]*\)\s*/g, " ").trim() + " " + (b.author === "작자 미상" ? "" : b.author)).replace(/%20$/, "");
   const shopBtns = b => `<a class="btn" href="https://www.millie.co.kr/v3/search/result/${q(b)}?type=total" target="_blank" rel="noopener">밀리의 서재</a>
@@ -384,7 +375,7 @@
           ${text("pages", "쪽수", `type="number" inputmode="numeric" min="0" max="9999"`)}</div>
         <fieldset class="fld"><legend>분류 (해당하면)</legend><div class="checks">${[["교과서", "교과서"], ["대학", "대학 권장"], ["미술", "미술 계열"]].map(([c, l]) => `<label><input type="checkbox" name="cats" value="${c}" ${v.cats.includes(c) ? "checked" : ""}> ${l}</label>`).join("")}</div></fieldset>
         <label class="fld"><span>메모 (선택)</span><textarea name="memo" rows="3" maxlength="2000" placeholder="추천 이유 등">${esc(v.memo || "")}</textarea></label>
-        ${text("cover", "표지 이미지 주소 (비우면 자동으로 찾아요)", `type="url" maxlength="1000" pattern="https://.*" title="https:// 로 시작하는 주소" placeholder="https://"`)}
+        ${text("cover", "표지 이미지 주소 (비우면 한두 시간 안에 자동으로 찾아요)", `type="url" maxlength="1000" pattern="https://.*" title="https:// 로 시작하는 주소" placeholder="https://"`)}
         ${old ? "" : `<label class="fld"><span>내 독서 목록에</span><select name="mine"><option value="">담지 않음</option>${Object.entries(MINE).map(([k, l]) => `<option value="${k}" ${k === "want" ? "selected" : ""}>${l}</option>`).join("")}</select></label>`}
         <div class="btns"><button class="btn primary">${old ? "저장" : "등록"}</button><a class="btn" href="${old ? `#/book/${n}` : "#/all"}">취소</a></div></form>
       ${old ? "" : `<div id="cand"></div>`}`;
@@ -401,10 +392,9 @@
         cats: [...f.querySelectorAll('[name="cats"]:checked')].map(c => c.value), memo: val("memo"), cover: val("cover") };
       go.disabled = true; go.textContent = "저장 중…";
       try {
-        if (!data.cover && !(old && coverOf({ ...old, cover: "" }))) { const u = await searchCover(data) || ""; if (u.startsWith("https://")) data.cover = u; }
         const id = old ? (await fam.editBook(n, data), n) : await fam.addBook(data);
         if (!old && val("mine")) await fam.setMine(id, val("mine"));
-        toast(old ? "저장했어요." : "등록했어요. 가족 모두의 목록에 나와요.");
+        toast(old ? "저장했어요." : data.cover ? "등록했어요. 가족 모두의 목록에 나와요." : "등록했어요. 표지는 한두 시간 뒤에 나와요.");
         if (f.isConnected) location.replace(`#/book/${id}`);
       } catch (err) { failed(err); go.disabled = false; go.textContent = old ? "저장" : "등록"; }
     };
@@ -524,10 +514,6 @@
       fam.removeBook(n, b.title).then(() => { toast("삭제했어요."); if (db.isConnected) location.replace("#/all"); }, e => { db.disabled = false; failed(e); });
     };
     if (isMember()) viewTalk(n); else { document.getElementById("talk").innerHTML = `<div class="panel-card login">${gate()}</div>`; mountLogin(); }
-    if (!coverOf(b)) findCover(b).then(u => {
-      if (!u || !document.getElementById("dCover")) return;
-      document.getElementById("dCover").innerHTML = thumb(b, "xl");
-    });
   }
   function drawStatus(n) {
     const b = books.find(x => x.n === n), box = document.getElementById("stbox"); if (!b || !box) return;
@@ -624,7 +610,7 @@
     <p>내 독서의 <b>구글 캘린더 연결</b>을 누르면 목표일이 내 구글 캘린더에 들어가고, 일주일 전 아침 9시에 캘린더 앱이 알려줘요(일주일이 안 남았으면 하루 전). 여기서 목표일을 바꾸면 캘린더도 바뀌어요. 캘린더에서 날짜를 바꿨으면 <b>캘린더에서 바꾼 날짜 가져오기</b>를 누르세요. 휴대폰에서는 구글 캘린더 앱의 알림이 켜져 있어야 해요.</p>
     <h2>책 등록 · 수정 · 삭제</h2><ul>
       <li><b>등록:</b> 등록된 가족은 누구나 오른쪽 위 <a href="#/add">+ 새 책</a>에서 할 수 있어요. 베스트셀러 탭의 <b>+ 목록에 추가</b>를 누르면 칸이 채워져요.</li>
-      <li><b>수정:</b> 등록한 사람만 책 화면의 <b>책 정보 수정</b>에서 고칠 수 있어요. 표지도 여기서 바꿔요. 처음 목록의 책은 아빠가 고쳐요.</li>
+      <li><b>수정:</b> 등록한 사람만 책 화면의 <b>책 정보 수정</b>에서 고칠 수 있어요. 표지도 여기서 바꿔요. 표지를 비워 두면 한두 시간 안에 자동으로 찾아 넣어요. 처음 목록의 책은 아빠가 고쳐요.</li>
       <li><b>삭제:</b> 내가 등록한 책은 내가, 다른 사람이 등록한 책은 아빠가 지울 수 있어요. 전체 목록 맨 아래 <b>삭제한 책</b>에서 되돌릴 수 있어요.</li></ul>
     <p class="muted">바꾼 내용은 가족 모두의 화면에 바로 반영돼요.</p></div>`;
   }
@@ -649,7 +635,7 @@
       // 표지 데이터와 책 목록을 함께 기다린 뒤 그림 (캐시로 목록이 먼저 오면 표지가 글자 자리표시로 그려지던 문제)
       const [at] = await Promise.all([load(force), loadCovers()]);
       document.getElementById("updated").textContent = `업데이트 ${new Date(at).toLocaleTimeString("ko-KR", { timeStyle: "short" })}` + (staleMsg ? ` · 최신 정보를 못 받아 저장된 내용을 보여주고 있어요 (${staleMsg})` : "");
-      applyState(); if (isMember()) shareOldOwned(); renderProgress(); route(); calWake();
+      applyState(); if (isMember()) shareOldOwned(); renderProgress(); route(); calWake(); sweepCovers();
     } catch (e) {
       $app.innerHTML = `<p class="notice">${esc(e.message)}</p><p class="muted">아래 "새로고침"을 눌러 다시 해주세요.</p>`;
     }

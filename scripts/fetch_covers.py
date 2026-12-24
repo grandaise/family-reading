@@ -3,8 +3,12 @@
 - 없으면 카카오 책 검색(KAKAO_REST_KEY 가 있을 때) → Google Books 순서로 제목+저자로 찾는다.
 - 이미 찾은 책은 다시 찾지 않는다.
 실행: GITHUB_TOKEN=... KAKAO_REST_KEY=... python3 scripts/fetch_covers.py OWNER/REPO
+
+--family: 사이트에서 등록한 책의 표지를 찾아 data/family-covers.json 에 저장한다.
+- 사이트가 Firebase coverq 에 제목·저자·출판사만 올려 두면(누구나 읽을 수 있음) 읽어서 카카오에서 찾는다.
+- 등록한 사람이 사이트를 열면 표지가 책 정보로 옮겨지고 coverq 에서 지워진다. 그래서 여기에는 책 제목을 남기지 않는다.
 """
-import json, os, re, sys, time, urllib.parse, urllib.request
+import hashlib, json, os, re, sys, time, urllib.parse, urllib.request
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "data", "covers.json")
@@ -80,6 +84,39 @@ def google(title, author):
             return {"cover": img.replace("http://", "https://").replace("&edge=curl", ""), "isbn": isbn, "source": "google"}
         time.sleep(1)
     return None
+
+def family():
+    out = os.path.join(ROOT, "data", "family-covers.json")
+    cfg = open(os.path.join(ROOT, "firebase-config.js"), encoding="utf-8").read()
+    base = os.environ.get("FIRESTORE_URL", "https://firestore.googleapis.com") + f"/v1/projects/{re.search(r'projectId: .([^,]+).,', cfg)[1]}/databases/(default)/documents/coverq?pageSize=300"
+    try:
+        docs = get(base).get("documents", [])
+    except Exception as e:
+        print("coverq 를 읽지 못함 (보안 규칙을 게시했는지 확인):", e); return
+    old = json.load(open(out, encoding="utf-8")) if os.path.exists(out) else {}
+    new = {}
+    for d in docs:
+        n = d["name"].rsplit("/", 1)[1]
+        v = {k: x.get("stringValue", "").strip() for k, x in d.get("fields", {}).items()}
+        title, author, publisher = v.get("title", ""), v.get("author", ""), v.get("publisher", "")
+        if not re.fullmatch(r"\d{13}", n) or not title: continue
+        key = hashlib.sha256("|".join((title, author, publisher)).encode()).hexdigest()[:12]  # 책 정보를 고치면 다시 찾는다
+        prev = old.get(n, {})
+        if prev.get("key") == key and (prev.get("cover") or prev.get("tries", 0) >= 3):
+            new[n] = prev; continue
+        hit = kakao(title, author, publisher)
+        if hit is None and publisher: hit = kakao(title, author)  # 그 출판사 판본이 없으면 다른 판본이라도
+        if hit == "ERR":
+            if prev: new[n] = prev
+            continue
+        new[n] = {"key": key, "cover": hit["cover"]} if hit else {"key": key, "cover": "", "tries": (prev.get("tries", 0) if prev.get("key") == key else 0) + 1}
+        print(n, "찾음" if hit else "없음", flush=True)
+    json.dump(dict(sorted(new.items())), open(out, "w", encoding="utf-8"), indent=1)
+    print(f"등록한 책 {len(docs)}권, 표지 {sum(1 for v in new.values() if v['cover'])}개")
+
+if "--family" in sys.argv:
+    if not kakao_key: sys.exit("KAKAO_REST_KEY 가 없어요")
+    family(); sys.exit()
 
 covers = json.load(open(OUT, encoding="utf-8")) if os.path.exists(OUT) else {}
 issues, page = [], 1

@@ -70,6 +70,13 @@ service cloud.firestore {
         && request.resource.data.by == me() && request.resource.data.at == request.time;
       allow delete: if canRemove(n);
     }
+    // 표지를 찾아야 하는 등록 책. GitHub Actions가 로그인 없이 읽으므로 제목·저자·출판사만 두고, 표지를 찾으면 지운다.
+    match /coverq/{n} {
+      allow read: if true;
+      allow create, update: if family() && n.matches('1[0-9]{12}') && request.resource.data.keys().hasOnly(['title', 'author', 'publisher'])
+        && short(request.resource.data.title, 200) && short(request.resource.data.author, 200) && short(request.resource.data.publisher, 100);
+      allow delete: if family();
+    }
     // 개인 독서 목록. 문서 이름 = 구글 이메일. 가족이 함께 보고 본인만 바꾼다.
     match /readers/{email} {
       allow read: if family();
