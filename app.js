@@ -1,6 +1,6 @@
-/* 우리 가족 독서실: 책 한 권 = GitHub 이슈 하나 (라벨 "도서").
-   독후 정리·가족 대화, 읽음 표시, 보유, 직접 바꾼 순서 = Firebase (family.js). 이슈의 라벨과 "읽을 기간"은 처음 값으로만 쓴다.
-   목록에서 삭제 = 이슈 닫기. */
+/* 우리 가족 독서실: 처음 고른 책 = GitHub 이슈 (라벨 "도서"), 가족이 등록한 책과 고친 책 정보 = Firebase library.
+   독후 정리·가족 대화, 읽음 표시, 보유, 일정, 삭제한 책, 개인 독서 목록도 Firebase (family.js)에 있다.
+   이슈의 라벨과 "읽을 기간"은 처음 값으로만 쓴다. */
 (function () {
   const DEFAULT = { owner: "grandaise", repo: "family-reading" };
   const host = location.hostname.match(/^([^.]+)\.github\.io$/);
@@ -8,11 +8,10 @@
   const OWNER = host ? host[1] : DEFAULT.owner;
   const REPO = host && seg ? seg : DEFAULT.repo;
   const API = `https://api.github.com/repos/${OWNER}/${REPO}`;
-  const GH = `https://github.com/${OWNER}/${REPO}`;
-  const CACHE_KEY = "fr-books-v1", TTL = 30 * 1000; // 짧게: 브라우저가 ETag로 다시 확인하므로(304) 요청 한도를 거의 쓰지 않음
+  const CACHE_KEY = "fr-books-v2", TTL = 30 * 1000; // 짧게: 브라우저가 ETag로 다시 확인하므로(304) 요청 한도를 거의 쓰지 않음
   let staleMsg = "";
   const $app = document.getElementById("app");
-  let raw = [], books = [], covers = {}; // raw = GitHub 이슈 그대로, books = 가족 기록을 덧입힌 것
+  let issues = [], raw = [], books = [], covers = {}; // issues = GitHub 이슈의 책, raw = 가족이 등록·수정·삭제한 것을 합친 목록, books = 읽음 표시와 일정까지 덧입힌 것
   // 브라우저에서 직접 찾은 표지 (data/covers.json 에 없을 때만)
   const LC_KEY = "fr-covers-v1";
   let localCovers = {};
@@ -39,6 +38,7 @@
     }
     return out;
   }
+  const sizeOf = pages => !pages ? "" : pages <= 200 ? "얇음" : pages <= 400 ? "보통" : "두꺼움";
   function toBook(issue) {
     const f = parseBody(issue.body);
     const cats = ((f["분류"] || "").match(/- \[[xX]\]\s*(\S+)/g) || []).map(s => s.replace(/- \[[xX]\]\s*/, ""));
@@ -47,13 +47,22 @@
     const labels = issue.labels.map(l => l.name);
     const pages = parseInt(f["쪽수"], 10) || 0;
     return {
-      n: issue.number, title: issue.title, url: issue.html_url, comments: issue.comments,
+      n: issue.number, title: issue.title, by: "", byName: "", cover: "",
       author: f["저자"] || "", publisher: f["출판사"] || "", cats, field: f["분야"] || "", pages,
-      size: !pages ? "" : pages <= 200 ? "얇음" : pages <= 400 ? "보통" : "두꺼움",
+      size: sizeOf(pages),
       level: f["난이도"] || "", memo: f["메모"] || "",
       start: m ? m[1] : null, end: m ? m[2] : null, core: !!m,
       status: labels.includes("다 읽음") ? "done" : labels.includes("읽는 중") ? "reading" : "todo",
       owned: labels.includes("보유"),
+    };
+  }
+  // 가족이 등록한 책. 처음 목록의 책 정보를 고친 것이면 그 책(base) 위에 덮어쓴다
+  function fromLibrary(n, d, base) {
+    const pages = +d.pages || 0;
+    return {
+      n, status: "todo", owned: false, start: null, end: null, core: false, ...base,
+      by: base ? "" : d.by, byName: base ? "" : d.name, title: d.title, author: d.author || "", publisher: d.publisher || "",
+      cats: d.cats || [], field: d.field || "", pages, size: sizeOf(pages), level: d.level || "", memo: d.memo || "", cover: d.cover || "",
     };
   }
   async function fetchJSON(url) {
@@ -65,19 +74,22 @@
   async function loadCovers() {
     try { const r = await fetch("data/covers.json", { cache: "no-cache" }); if (r.ok) covers = await r.json(); } catch (e) { covers = {}; }
   }
+  async function fetchIssues(label) {
+    let all = [], page = 1;
+    while (true) {
+      const batch = await fetchJSON(`${API}/issues?labels=${encodeURIComponent(label)}&state=open&per_page=100&page=${page}`);
+      all = all.concat(batch); if (batch.length < 100) break; page++;
+    }
+    return all.filter(i => !i.pull_request && i.user.login === OWNER); // 공개 저장소라서 다른 사람이 올린 이슈는 받지 않는다
+  }
   async function load(force) {
     const c = store(true);
-    if (!force && c && Date.now() - c.at < TTL) { raw = c.books; return c.at; }
+    if (!force && c && Date.now() - c.at < TTL) { issues = c.books; return c.at; }
     staleMsg = "";
     try {
-      let all = [], page = 1;
-      while (true) {
-        const batch = await fetchJSON(`${API}/issues?labels=${encodeURIComponent("도서")}&state=open&per_page=100&page=${page}`);
-        all = all.concat(batch.filter(i => !i.pull_request)); if (batch.length < 100) break; page++;
-      }
-      raw = all.map(toBook); store(false, { at: Date.now(), books: raw }); return Date.now();
+      issues = (await fetchIssues("도서")).map(toBook); store(false, { at: Date.now(), books: issues }); return Date.now();
     } catch (e) {
-      if (c) { raw = c.books; staleMsg = e.message; return c.at; }
+      if (c) { issues = c.books; staleMsg = e.message; return c.at; }
       throw e;
     }
   }
@@ -85,28 +97,39 @@
   // ---------- 가족 기록 (구글 로그인) ----------
   const STATE_KEY = "fr-state-v1"; // 로그인 확인이 끝나기 전에 보여줄 마지막 기록
   let fam = null, me = { status: "loading", members: {}, requests: {} }, live = null, postStop = null;
-  let state = { shelf: {}, plan: {} };
-  try { state = JSON.parse(localStorage.getItem(STATE_KEY) || "null") || state; } catch (e) { }
+  const NO_STATE = { shelf: {}, plan: {}, library: {}, removed: {}, readers: {} };
+  let state = NO_STATE;
+  try { state = { ...NO_STATE, ...JSON.parse(localStorage.getItem(STATE_KEY) || "null") }; } catch (e) { }
   const isMember = () => me.status === "member";
   function applyState() {
-    const { status = {}, owned = {} } = state.shelf, dates = state.plan.dates || {};
-    const same = b => dates[b.n].from === b.start, planned = raw.filter(b => dates[b.n]);
-    // "시작일 바꾸기"로 일정 전체가 새로 짜였으면(대부분의 날짜가 달라짐) 직접 바꾼 순서는 쓰지 않는다
-    const usePlan = planned.filter(same).length * 2 >= planned.length;
+    const { status = {}, owned = {} } = state.shelf, dates = state.plan.dates || {}, { library, removed } = state;
+    const known = new Set(issues.map(b => b.n));
+    raw = [...issues.map(b => library[b.n] ? fromLibrary(b.n, library[b.n], b) : b),
+      ...Object.keys(library).filter(n => n.length === 13 && !known.has(+n)).map(n => fromLibrary(+n, library[n]))].filter(b => !removed[b.n]);
     books = raw.map(b => {
-      const d = usePlan && dates[b.n] && same(b) ? dates[b.n] : b;
-      return { ...b, start: d.start, end: d.end, status: status[b.n] || b.status, owned: b.n in owned ? owned[b.n] : b.owned };
+      const d = dates[b.n] && dates[b.n].from === b.start ? dates[b.n] : b; // start가 없으면 선택 도서
+      return { ...b, start: d.start, end: d.end, core: !!d.start, status: status[b.n] || b.status, owned: b.n in owned ? owned[b.n] : b.owned };
     });
   }
+  // 등록한 사람만 고치고, 삭제는 등록한 사람과 관리자가 한다. 처음 목록의 책은 관리자가 등록한 책이다.
+  const canEdit = b => isMember() && (b.by ? b.by === me.email : me.admin);
+  const canRemove = b => canEdit(b) || (isMember() && me.admin);
+  const nameOf = (email, fallback) => me.members[email] || fallback || "가족";
+
+  // ---------- 개인 독서 목록 ----------
+  const MINE = { want: "읽고 싶어요", reading: "읽는 중", done: "다 읽음" };
+  const mineOf = (n, email = me.email) => ((state.readers[email] || {})[n] || {}).st || "";
+  const readersOf = n => Object.keys(me.members).filter(m => mineOf(n, m) === "reading").map(m => nameOf(m)).sort((a, b) => a.localeCompare(b, "ko"));
+  const setMine = (n, st) => fam.setMine(n, st).catch(failed);
   function onFamily(s, what) {
     me = s;
     if (what !== "members") {
-      if (isMember()) state = { shelf: s.shelf, plan: s.plan };
-      else if (s.status === "out" || s.status === "guest") state = { shelf: {}, plan: {} };
+      if (isMember()) state = { shelf: s.shelf, plan: s.plan, library: s.library, removed: s.removed, readers: s.readers };
+      else if (s.status === "out" || s.status === "guest") state = NO_STATE;
       try { isMember() ? localStorage.setItem(STATE_KEY, JSON.stringify(state)) : s.status !== "loading" && s.status !== "error" && localStorage.removeItem(STATE_KEY); } catch (e) { }
     }
     drawAccount();
-    if (!raw.length) return; // 책 목록이 아직이면 start()가 그린다
+    if (!issues.length) return; // 책 목록이 아직이면 start()가 그린다
     applyState();
     if (isMember()) { pruneOrder(); shareOldOwned(); }
     renderProgress();
@@ -180,8 +203,9 @@
   const fmt = d => d ? `${+d.slice(5, 7)}/${+d.slice(8, 10)}` : "";
   function chips(b) {
     const st = b.status === "done" ? '<span class="chip done">다 읽음</span>' : b.status === "reading" ? '<span class="chip reading">읽는 중</span>' : "";
+    const who = isMember() ? readersOf(b.n) : [], now = who.length ? `<span class="chip reader">${esc(who.join(", "))} 읽는 중</span>` : "";
     const own = b.owned ? '<span class="chip own">보유</span>' : "";
-    return `<div class="chips">${st}${own}${b.cats.map(c => `<span class="chip cat ${esc(c)}">${esc(c)}</span>`).join("")}
+    return `<div class="chips">${st}${now}${own}${b.cats.map(c => `<span class="chip cat ${esc(c)}">${esc(c)}</span>`).join("")}
       ${b.level ? `<span class="chip">${esc(b.level)}</span>` : ""}${b.pages ? `<span class="chip">${b.pages}쪽</span>` : ""}</div>`;
   }
   // 구글 로그인 전에 이 기기에만 체크해 둔 보유 도서가 있으면 한 번 옮긴다
@@ -218,25 +242,40 @@
   const addDays = (d, n) => new Date(Date.parse(d) + n * 864e5).toISOString().slice(0, 10);
   // 첫 책은 오늘이 들어 있는 차례부터
   function orderAnchor() { const t = today(), b = orderable().find(b => b.end >= t); return b ? b.start : t; }
-  function layout(order) { // 책마다 잡힌 기간은 그대로 두고 순서대로 이어 붙인다
-    let d = orderAnchor();
+  function layout(order, from = orderAnchor()) { // 책마다 잡힌 기간은 그대로 두고 순서대로 이어 붙인다
+    let d = from;
     return order.map(n => {
       const b = books.find(x => x.n === n), start = d, end = addDays(d, (Date.parse(b.end) - Date.parse(b.start)) / 864e5);
       d = addDays(end, 1); return { b, start, end };
     });
   }
-  function saveOrder() {
-    const { order, reading } = orderDraft, status = {}, dates = {}, rawOf = n => raw.find(b => b.n === n);
-    for (const b of books) if (b.start !== rawOf(b.n).start) dates[b.n] = { start: b.start, end: b.end, from: rawOf(b.n).start }; // 이미 읽은 책의 날짜는 그대로
-    for (const { b, start, end } of layout(order)) {
-      dates[b.n] = { start, end, from: rawOf(b.n).start };
-      const st = reading.includes(b.n) ? "reading" : "todo"; if (st !== b.status) status[b.n] = st;
-    }
+  const rawOf = n => raw.find(b => b.n === n);
+  // 지금 일정에서 처음 값과 달라진 책 전부 + changes([{ b, start, end }])
+  function savePlan(changes, status = {}) {
+    const dates = {}, put = (b, start, end) => { const from = rawOf(b.n).start; if (start !== from) dates[b.n] = { start, end, from }; else delete dates[b.n]; };
+    for (const b of books) put(b, b.start, b.end);
+    for (const { b, start, end } of changes) put(b, start, end);
     return fam.savePlan(dates, status);
+  }
+  function saveOrder() {
+    const { order, reading } = orderDraft, status = {}, plan = layout(order);
+    for (const { b } of plan) { const st = reading.includes(b.n) ? "reading" : "todo"; if (st !== b.status) status[b.n] = st; }
+    return savePlan(plan, status);
+  }
+  const LAST_DAY = "2029-07-12"; // 고3 2학기는 수능 준비로 비워 둔다
+  const lastEnd = () => books.reduce((d, b) => b.end && b.end > d ? b.end : d, "");
+  function addToPlan(b) { // 맨 뒤에 넣는다. 2주에 1권, 두꺼운 책은 3주
+    const start = lastEnd() >= today() ? addDays(lastEnd(), 1) : today();
+    return savePlan([{ b, start, end: addDays(start, b.pages > 400 ? 20 : 13) }]);
+  }
+  function dropFromPlan(b) { // 빠진 만큼 뒤 책들을 당긴다. 이미 지나간 차례면 그대로 둔다
+    const gap = b.end < today() ? 0 : (Date.parse(b.end) - Date.parse(b.start)) / 864e5 + 1;
+    const later = gap ? orderable().filter(x => x.start > b.start) : [];
+    return savePlan([{ b, start: null, end: null }, ...later.map(x => ({ b: x, start: addDays(x.start, -gap), end: addDays(x.end, -gap) }))]);
   }
 
   // ---------- 표지 ----------
-  const coverOf = b => (covers[b.n] && covers[b.n].cover) || localCovers[b.n] || "";
+  const coverOf = b => b.cover || (covers[b.n] && covers[b.n].cover) || localCovers[b.n] || "";
   const initial = b => esc(b.title.replace(/^[^가-힣A-Za-z0-9]+/, "").slice(0, 1));
   function thumb(b, cls = "") {
     const u = coverOf(b), cat = esc(b.cats[0] || "");
@@ -245,24 +284,28 @@
   }
   async function findCover(b) {
     if (coverOf(b) || b.n in localCovers) return coverOf(b);
+    const u = await searchCover(b); if (u === null) return "";
+    localCovers[b.n] = u; try { localStorage.setItem(LC_KEY, JSON.stringify(localCovers)); } catch (e) { }
+    return u;
+  }
+  async function searchCover(b) { // 없으면 "", 확인하지 못했으면 null
     try {
       const t = b.title.replace(/\s*\([^)]*\)\s*/g, " ").trim();
       const q = `intitle:${t}` + (b.author ? ` inauthor:${b.author.split(" ").pop()}` : "");
-      const r = await fetch("https://www.googleapis.com/books/v1/volumes?maxResults=10&printType=books&q=" + encodeURIComponent(q));
-      if (!r.ok) return "";
+      const r = await fetch("https://www.googleapis.com/books/v1/volumes?maxResults=10&printType=books&q=" + encodeURIComponent(q), { signal: AbortSignal.timeout(5000) });
+      if (!r.ok) return null;
       const d = await r.json(), key = t.replace(/\s/g, "").slice(0, 4);
       const it = (d.items || []).find(i => i.volumeInfo && i.volumeInfo.imageLinks && (i.volumeInfo.title || "").replace(/\s/g, "").includes(key));
-      const u = it ? (it.volumeInfo.imageLinks.thumbnail || it.volumeInfo.imageLinks.smallThumbnail).replace("http://", "https://").replace("&edge=curl", "") : "";
-      localCovers[b.n] = u; try { localStorage.setItem(LC_KEY, JSON.stringify(localCovers)); } catch (e) { }
-      return u;
-    } catch (e) { return ""; }
+      return it ? (it.volumeInfo.imageLinks.thumbnail || it.volumeInfo.imageLinks.smallThumbnail).replace("http://", "https://").replace("&edge=curl", "") : "";
+    } catch (e) { return null; }
   }
   const q = b => encodeURIComponent(b.title.replace(/\s*\([^)]*\)\s*/g, " ").trim() + " " + (b.author === "작자 미상" ? "" : b.author)).replace(/%20$/, "");
   const shopBtns = b => `<a class="btn" href="https://www.millie.co.kr/v3/search/result/${q(b)}?type=total" target="_blank" rel="noopener">밀리의 서재</a>
     <a class="btn" href="https://select.ridibooks.com/search?q=${q(b)}" target="_blank" rel="noopener">리디셀렉트</a>
     <a class="btn" href="https://www.yes24.com/Product/Search?domain=BOOK&query=${q(b)}${b.publisher ? encodeURIComponent(" " + b.publisher) : ""}" target="_blank" rel="noopener">YES24 구매</a>`;
 
-  const card = b => `<a class="card withcover" href="#/book/${b.n}">${thumb(b)}<div class="cbody"><h3>${esc(b.title)}</h3><div class="meta">${esc(b.author)} · ${esc(b.field)}${b.start ? ` · ${fmt(b.start)}~${fmt(b.end)}` : ""}</div>${chips(b)}</div></a>`;
+  const metaOf = b => [esc(b.author), esc(b.field), b.start ? `${fmt(b.start)}~${fmt(b.end)}` : ""].filter(Boolean).join(" · ");
+  const card = b => `<a class="card withcover" href="#/book/${b.n}">${thumb(b)}<div class="cbody"><h3>${esc(b.title)}</h3><div class="meta">${metaOf(b)}</div>${chips(b)}</div></a>`;
   const row = b => {
     const t = today();
     return `<a class="row ${b.end && b.end < t ? "past" : ""} ${b.status === "done" ? "isdone" : ""}" href="#/book/${b.n}">
@@ -302,20 +345,17 @@
       const notStarted = current.start > t;
       findCover(current).then(u => { const el = document.getElementById("heroCover"); if (u && el) el.innerHTML = thumb(current, "lg"); });
       h += `<div class="hero withcover"><span id="heroCover">${thumb(current, "lg")}</span><div class="cbody"><div class="eyebrow">${notStarted ? `첫 책 · ${current.start} 시작` : `이번 차례 · ${grade(current.start)} · ${fmt(current.start)} ~ ${fmt(current.end)}`}</div>
-        <h1>${esc(current.title)}</h1><div>${esc(current.author)} · ${esc(current.field)}</div>${chips(current)}
+        <h1>${esc(current.title)}</h1><div>${[current.author, current.field].filter(Boolean).map(esc).join(" · ")}</div>${chips(current)}
         <div class="btns"><a class="btn primary" href="#/book/${current.n}">책 보기 · 독후 정리</a><a class="btn" href="#/order">순서 바꾸기</a></div></div></div>`;
     }
-    if (reading.length) h += `<h2>읽는 중</h2><div class="grid">${reading.map(card).join("")}</div>`;
+    const mine = isMember() ? books.filter(b => mineOf(b.n) === "reading") : [];
+    if (mine.length) h += `<h2>내가 읽는 중</h2><div class="grid">${mine.map(card).join("")}</div>`;
+    if (reading.length) h += `<h2>${isMember() ? "일정에서 읽는 중" : "읽는 중"}</h2><div class="grid">${reading.map(card).join("")}</div>`;
     if (behind.length) h += `<h2>밀린 책 (${behind.length})</h2><p class="muted">일정이 지났지만 아직 "다 읽음"이 아닌 책이에요.</p><div class="list">${behind.slice(0, 5).map(row).join("")}</div>`;
     if (upcoming.length) h += `<h2>다음 책</h2><div class="list">${upcoming.map(row).join("")}</div>`;
     $app.innerHTML = core.length ? h : `<p>아직 책이 없어요. <a href="#/help">사용법</a>을 봐주세요.</p>`;
   }
 
-  // GitHub에서 일정을 다시 짤 때는 가족 기록을 볼 수 없으므로 읽음 표시를 함께 넘긴다
-  function rescheduleUrl() {
-    const nums = st => books.filter(b => b.status === st).map(b => b.n).join(",") || "없음";
-    return `${GH}/issues/new?template=reschedule.yml&title=${encodeURIComponent("일정 시작일 변경")}&done=${encodeURIComponent(nums("done"))}&reading=${encodeURIComponent(nums("reading"))}`;
-  }
   function viewPlan() {
     const core = books.filter(b => b.core).sort(byStart);
     const first = core[0], last = core[core.length - 1];
@@ -323,9 +363,10 @@
       <div><div class="sub">마지막 핵심 도서</div><b class="big">${last ? last.end : "-"}</b></div>
       <div><div class="sub">핵심 도서</div><b class="big">${core.length}권</b></div><span class="spacer"></span>
       <a class="btn primary" href="#/order">순서 바꾸기</a>
-      <a class="btn" href="${rescheduleUrl()}" target="_blank" rel="noopener">시작일 바꾸기</a></div>
+      <button class="btn" type="button" id="restart" aria-expanded="false">시작일 바꾸기</button></div>
+      <form class="panel-card addm" id="restartForm" hidden><label class="fld"><span>다음 책부터 시작할 날짜</span><input name="d" type="date" required min="2026-01-01" max="2029-03-01" value="${orderAnchor()}"></label><button class="btn primary">저장</button><p class="sub" id="restartInfo"></p></form>
       ${orderDraft ? `<p class="notice">바꾼 순서가 아직 이 기기에만 있어요. <a href="#/order">이어서 바꾸고 저장하기</a></p>` : ""}
-      <p class="note">2주에 1권 기준이에요. 시험 기간에는 얇은 책, 방학에는 두꺼운 책을 넣었어요. "시작일 바꾸기"에서 날짜를 적고 등록하면 1~2분 안에 전체 일정이 그 날짜에 맞춰 다시 짜여요 (다 읽은 책은 그대로, 직접 바꾼 순서는 사라져요).</p>`;
+      <p class="note">2주에 1권 기준이에요. 시험 기간에는 얇은 책, 방학에는 두꺼운 책을 넣었어요. "시작일 바꾸기"에서 날짜를 고르면 아직 안 읽은 책들이 지금 순서 그대로 그 날짜부터 다시 이어져요.</p>`;
     let g = "", mon = "";
     for (const b of core) {
       const gg = grade(b.start);
@@ -338,6 +379,19 @@
     const opt = books.filter(b => !b.core);
     h += `<h2>선택 도서 (${opt.length})</h2><p class="muted">일정에 여유가 있을 때 골라 읽는 책이에요.</p><div class="grid">${opt.map(card).join("")}</div>`;
     $app.innerHTML = h;
+    const btn = document.getElementById("restart"), form = document.getElementById("restartForm"), info = document.getElementById("restartInfo"), date = form.elements.d;
+    const plan = () => layout(serverOrder(), date.value);
+    const show = () => {
+      const p = date.value ? plan() : [];
+      info.innerHTML = p.length ? `아직 안 읽은 ${p.length}권이 "${esc(p[0].b.title)}"부터 이어지고, 마지막 책은 ${p[p.length - 1].end}에 끝나요.${p[p.length - 1].end > LAST_DAY ? ` <span class="err">고3 1학기를 넘겨요.</span>` : ""}` : "";
+    };
+    live = what => { if (what === "state" && form.hidden) route(false); };
+    btn.onclick = () => { if (!needFamily()) return; form.hidden = !form.hidden; btn.setAttribute("aria-expanded", String(!form.hidden)); show(); };
+    date.oninput = show;
+    form.onsubmit = e => {
+      e.preventDefault(); const go = form.querySelector(".primary"); go.disabled = true;
+      savePlan(plan()).then(() => { toast("시작일을 바꿨어요. 가족 모두에게 반영됐어요."); if (form.isConnected) route(false); }, err => { go.disabled = false; failed(err); });
+    };
   }
 
   // ---------- 순서 바꾸기 ----------
@@ -352,7 +406,7 @@
 
     function drawBar() {
       const plan = layout(cur().order), last = plan[plan.length - 1].end;
-      const late = last > "2029-07-12" ? ` · <span class="err">고3 1학기를 넘겨요</span>` : "";
+      const late = last > LAST_DAY ? ` · <span class="err">고3 1학기를 넘겨요</span>` : "";
       $bar.classList.toggle("pending", !!orderDraft);
       $bar.innerHTML = orderDraft
         ? `<span><b>순서가 바뀌었어요</b> · 이 기기에만 저장돼 있어요 · 마지막 책 ${last}까지${late}</span><span class="spacer"></span>
@@ -436,9 +490,88 @@
     draw();
   }
 
-  const F = { q: "", cat: "", level: "", size: "", status: "", own: "" };
+  const people = () => Object.entries(me.members).sort((a, b) => (b[0] === me.email) - (a[0] === me.email) || a[1].localeCompare(b[1], "ko")); // 나를 맨 앞에
+
+  // ---------- 내 독서 ----------
+  let who = "";
+  function viewMine() {
+    if (!isMember()) { $app.innerHTML = `<div class="panel-card login"><h1>내 독서 목록</h1>${gate()}</div>`; mountLogin(); return; }
+    const draw = () => {
+      if (!me.members[who]) who = me.email;
+      const self = who === me.email, list = state.readers[who] || {};
+      const pick = st => books.filter(b => (list[b.n] || {}).st === st).sort((a, b) => (list[b.n].at || 0) - (list[a.n].at || 0));
+      const move = { want: ["reading", "읽기 시작"], reading: ["done", "다 읽음"], done: ["reading", "다시 읽기"] };
+      const item = st => b => `<div class="card withcover">${thumb(b)}<div class="cbody"><h3><a class="plain" href="#/book/${b.n}">${esc(b.title)}</a></h3><div class="meta">${metaOf({ ...b, start: null })}${st === "done" ? ` · ${new Date(list[b.n].at).toLocaleDateString("ko-KR")}` : ""}</div>
+        ${self ? `<div class="bactions"><button class="btn sm" type="button" data-n="${b.n}" data-to="${move[st][0]}">${move[st][1]}</button><button class="btn sm" type="button" data-n="${b.n}" data-to="" aria-label="${esc(b.title)} 목록에서 빼기">빼기</button></div>` : ""}</div></div>`;
+      const part = st => { const l = pick(st); return l.length ? `<h2>${MINE[st]} (${l.length})</h2><div class="grid">${l.map(item(st)).join("")}</div>` : ""; };
+      const body = ["reading", "want", "done"].map(part).join("");
+      $app.innerHTML = `<h1>${self ? "내" : `${esc(nameOf(who))}의`} 독서 목록</h1>
+        ${people().length > 1 ? `<div class="seg people" role="group" aria-label="누구의 목록">${people().map(([m, name]) => `<button type="button" data-who="${esc(m)}" class="${m === who ? "on" : ""}" aria-pressed="${m === who}">${m === me.email ? "나" : esc(name)}</button>`).join("")}</div>` : ""}
+        ${body || `<p class="note">아직 담은 책이 없어요.${self ? ` <a href="#/all">전체 목록</a>에서 책을 열고 "내 독서"를 고르거나, <a href="#/add">새 책을 등록</a>해 보세요.` : ""}</p>`}`;
+      $app.querySelectorAll("[data-who]").forEach(x => x.onclick = () => { who = x.dataset.who; draw(); });
+      $app.querySelectorAll("[data-to]").forEach(x => x.onclick = () => setMine(x.dataset.n, x.dataset.to));
+    };
+    live = draw; draw();
+  }
+
+  // ---------- 새 책 등록 · 책 정보 수정 ----------
+  const FIELDS = ["한국문학", "고전문학", "시", "외국문학", "에세이", "인문·철학", "사회·역사", "과학", "예술·디자인", "기타"];
+  const addUrl = b => "#/add?" + new URLSearchParams(Object.entries({ title: b.title, author: b.author, publisher: b.publisher, cover: b.cover, field: b.field, level: b.level, pages: b.pages || "", cats: (b.cats || []).join(","), memo: b.memo }).filter(([, v]) => v));
+  function viewForm(n, params) {
+    const old = n ? books.find(b => b.n === n) : null;
+    if (n && !old) { $app.innerHTML = `<p>이 책을 찾지 못했어요. <a href="#/all">전체 목록</a></p>`; return; }
+    if (!isMember()) { $app.innerHTML = `<div class="panel-card login"><h1>${n ? "책 정보 수정" : "새 책 등록"}</h1>${gate()}</div>`; mountLogin(); return; }
+    if (old && !canEdit(old)) { $app.innerHTML = `<p>책 정보는 등록한 사람만 고칠 수 있어요. <a href="#/book/${n}">책으로 돌아가기</a></p>`; return; }
+    const v = old || { ...Object.fromEntries(params), cats: (params.get("cats") || "").split(",") };
+    const opts = (list, cur, none) => `<option value="">${none}</option>` + list.map(x => `<option ${x === cur ? "selected" : ""}>${x}</option>`).join("");
+    const text = (k, label, attrs = "") => `<label class="fld"><span>${label}</span><input name="${k}" value="${esc(v[k] || "")}" autocomplete="off" ${attrs}></label>`;
+    $app.innerHTML = `<p><a href="${old ? `#/book/${n}` : "#/all"}">← ${old ? "책으로" : "전체 목록"}</a></p><h1>${old ? "책 정보 수정" : "새 책 등록"}</h1>
+      ${me.needRules ? `<p class="notice">${me.admin ? "Firebase에 새 보안 규칙을 게시해야 책을 등록할 수 있어요." : "책 등록을 준비하고 있어요. 잠시 뒤 다시 와주세요."}</p>` : ""}
+      <form class="panel-card bookform" id="bf">
+        ${text("title", "제목", `required maxlength="200"`)}<p class="sub" id="dup" role="status"></p>
+        <div class="two">${text("author", "저자", `maxlength="200"`)}${text("publisher", "출판사 (선택)", `maxlength="100"`)}</div>
+        <div class="two"><label class="fld"><span>분야</span><select name="field">${opts(FIELDS, v.field, "고르지 않음")}</select></label>
+          <label class="fld"><span>난이도</span><select name="level">${opts(["쉬움", "보통", "도전"], v.level, "고르지 않음")}</select></label>
+          ${text("pages", "쪽수", `type="number" inputmode="numeric" min="0" max="9999"`)}</div>
+        <fieldset class="fld"><legend>분류 (해당하면)</legend><div class="checks">${[["교과서", "교과서"], ["대학", "대학 권장"], ["미술", "미술 계열"]].map(([c, l]) => `<label><input type="checkbox" name="cats" value="${c}" ${v.cats.includes(c) ? "checked" : ""}> ${l}</label>`).join("")}</div></fieldset>
+        <label class="fld"><span>메모 (선택)</span><textarea name="memo" rows="3" maxlength="2000" placeholder="추천 이유 등">${esc(v.memo || "")}</textarea></label>
+        ${text("cover", "표지 이미지 주소 (비우면 자동으로 찾아요)", `type="url" maxlength="1000" pattern="https://.*" title="https:// 로 시작하는 주소" placeholder="https://"`)}
+        ${old ? "" : `<label class="fld"><span>내 독서 목록에</span><select name="mine"><option value="">담지 않음</option>${Object.entries(MINE).map(([k, l]) => `<option value="${k}" ${k === "want" ? "selected" : ""}>${l}</option>`).join("")}</select></label>`}
+        <div class="btns"><button class="btn primary">${old ? "저장" : "등록"}</button><a class="btn" href="${old ? `#/book/${n}` : "#/all"}">취소</a></div></form>
+      ${old ? "" : `<div id="cand"></div>`}`;
+    live = () => { }; // 다른 가족의 기록이 바뀌어도 쓰던 칸을 다시 그리지 않는다
+    const f = document.getElementById("bf"), el = f.elements, go = f.querySelector(".primary");
+    const same = () => { const k = norm(el.title.value); return k && books.find(b => b.n !== n && norm(b.title) === k); };
+    const warn = () => { const b = same(); document.getElementById("dup").innerHTML = b ? `이미 목록에 있는 책이에요: <a href="#/book/${b.n}">${esc(b.title)}</a>` : ""; };
+    el.title.oninput = warn; warn();
+    f.onsubmit = async e => {
+      e.preventDefault();
+      const val = k => el[k].value.trim(), title = val("title"); if (!title) return el.title.focus();
+      if (!old && same() && !confirm("이미 목록에 있는 책이에요. 그래도 등록할까요?")) return;
+      const data = { title, author: val("author"), publisher: val("publisher"), field: val("field"), level: val("level"), pages: parseInt(val("pages"), 10) || 0,
+        cats: [...f.querySelectorAll('[name="cats"]:checked')].map(c => c.value), memo: val("memo"), cover: val("cover") };
+      go.disabled = true; go.textContent = "저장 중…";
+      try {
+        if (!data.cover && !(old && coverOf({ ...old, cover: "" }))) { const u = await searchCover(data) || ""; if (u.startsWith("https://")) data.cover = u; }
+        const id = old ? (await fam.editBook(n, data), n) : await fam.addBook(data);
+        if (!old && val("mine")) await fam.setMine(id, val("mine"));
+        toast(old ? "저장했어요." : "등록했어요. 가족 모두의 목록에 나와요.");
+        if (f.isConnected) location.replace(`#/book/${id}`);
+      } catch (err) { failed(err); go.disabled = false; go.textContent = old ? "저장" : "등록"; }
+    };
+    if (!old) drawCandidates();
+  }
+  let candidates = null;
+  async function drawCandidates() { // 매주 자동으로 올라오는 추천 후보 (GitHub 이슈 라벨 "후보")
+    try { candidates ||= (await fetchIssues("후보")).map(toBook); } catch (e) { return; }
+    const box = document.getElementById("cand"), have = new Set(raw.map(b => norm(b.title))), list = candidates.filter(b => !have.has(norm(b.title))).slice(0, 12);
+    if (!box || !list.length) return;
+    box.innerHTML = `<h2>이런 책은 어때요?</h2><p class="muted">매주 새로 찾아 두는 추천 후보예요. 고르면 위 칸이 채워져요.</p><div class="grid">${list.map(b => `<div class="card"><h3>${esc(b.title)}</h3><div class="meta">${metaOf(b)}${b.pages ? ` · ${b.pages}쪽` : ""}</div><div class="meta">${esc(b.memo.replace(/\s*출처:.*$/s, ""))}</div><div class="bactions"><a class="btn sm" href="${esc(addUrl(b))}">이 책 등록하기</a></div></div>`).join("")}</div>`;
+  }
+
+  const F = { q: "", cat: "", level: "", size: "", status: "", own: "", by: "" };
   const ownCard = b => `<div class="card withcover owncard">
-      <a class="cardlink" href="#/book/${b.n}">${thumb(b)}<div class="cbody"><h3>${esc(b.title)}</h3><div class="meta">${esc(b.author)} · ${esc(b.field)}${b.start ? ` · ${fmt(b.start)}~${fmt(b.end)}` : ""}</div>${chips(b)}</div></a>
+      <a class="cardlink" href="#/book/${b.n}">${thumb(b)}<div class="cbody"><h3>${esc(b.title)}</h3><div class="meta">${[metaOf(b), b.by && `${esc(nameOf(b.by, b.byName))} 등록`].filter(Boolean).join(" · ")}</div>${chips(b)}</div></a>
       <label class="owncheck" title="집에 있는 책"><input type="checkbox" data-own="${b.n}" ${b.owned ? "checked" : ""}><span>보유</span></label></div>`;
   function viewAll() {
     const sel = (k, opts) => `<select data-k="${k}">${opts.map(([v, l]) => `<option value="${v}" ${F[k] === v ? "selected" : ""}>${l}</option>`).join("")}</select>`;
@@ -449,19 +582,24 @@
       ${sel("size", [["", "분량 전체"], ["얇음", "얇음 (~200쪽)"], ["보통", "보통 (~400쪽)"], ["두꺼움", "두꺼움 (400쪽~)"]])}
       ${sel("status", [["", "상태 전체"], ["todo", "안 읽음"], ["reading", "읽는 중"], ["done", "다 읽음"]])}
       ${sel("own", [["", "보유 전체"], ["yes", "보유"], ["no", "미보유"]])}
-      <a class="btn" href="${GH}/issues/new?template=add-book.yml" target="_blank" rel="noopener">+ 새 책 추가</a>
-    </div><div id="list"></div>`;
+      ${isMember() ? sel("by", [["", "등록한 사람 전체"], ["base", "처음 목록"], ...people().map(([m, name]) => [esc(m), esc(name)])]) : ""}
+      <a class="btn" href="#/add">+ 새 책 추가</a>
+    </div><div id="list"></div><div id="gone"></div>`;
     const draw = () => {
       const q = F.q.trim().toLowerCase();
       const list = books.filter(b => (!q || (b.title + b.author).toLowerCase().includes(q)) && (!F.cat || b.cats.includes(F.cat))
         && (!F.level || b.level === F.level) && (!F.size || b.size === F.size) && (!F.status || b.status === F.status)
-        && (!F.own || (F.own === "yes") === b.owned))
+        && (!F.by || !isMember() || (F.by === "base" ? !b.by : b.by === F.by)) && (!F.own || (F.own === "yes") === b.owned))
         .sort((a, b) => a.title.localeCompare(b.title, "ko"));
       document.getElementById("list").innerHTML = `<p class="muted">${list.length}권 · 보유 ${list.filter(b => b.owned).length}권</p><div class="grid">${list.map(ownCard).join("")}</div>`;
       document.querySelectorAll("[data-own]").forEach(cb => cb.onchange = () => {
         if (!needFamily()) { cb.checked = !cb.checked; return; }
         fam.setOwned({ [cb.dataset.own]: cb.checked }).catch(failed);
       });
+      const back = isMember() ? Object.entries(state.removed).filter(([n]) => me.admin || (state.library[n] || {}).by === me.email) : [], $gone = document.getElementById("gone");
+      const open = !!$gone.querySelector("details[open]");
+      $gone.innerHTML = back.length ? `<details ${open ? "open" : ""}><summary>삭제한 책 (${back.length})</summary><div class="list">${back.map(([n, d]) => `<div class="mrow"><span class="t"><b>${esc(d.title)}</b><span class="sub">${esc(nameOf(d.by))} 삭제</span></span><button class="btn sm" type="button" data-back="${esc(n)}">되돌리기</button></div>`).join("")}</div></details>` : "";
+      $gone.querySelectorAll("[data-back]").forEach(x => x.onclick = () => { x.disabled = true; fam.restoreBook(x.dataset.back).then(() => toast("목록에 되돌렸어요."), e => { x.disabled = false; failed(e); }); });
     };
     live = what => { if (what === "state") draw(); };
     $app.querySelectorAll("[data-k]").forEach(el => el.addEventListener("input", () => { F[el.dataset.k] = el.value; draw(); }));
@@ -488,13 +626,12 @@
       const items = sec ? sec.items : [];
       const card = it => {
         const b = mine.get(norm(it.title));
-        const add = `${GH}/issues/new?template=add-book.yml&title=${encodeURIComponent(it.title)}&author=${encodeURIComponent(it.author)}&publisher=${encodeURIComponent(it.publisher)}`;
         return `<div class="card withcover bestcard">
           <span class="brank ${it.rank <= 3 ? "top" : ""}">${it.rank}</span>
           ${it.cover ? `<img class="cover" src="${esc(it.cover)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.visibility='hidden'">` : `<span class="cover ph">${esc(it.title.slice(0, 1))}</span>`}
           <div class="cbody"><h3>${esc(it.title)}</h3><div class="meta">${esc(it.author)}${it.publisher ? ` · ${esc(it.publisher)}` : ""}</div>
             <div class="chips">${b ? `<a class="chip mine" href="#/book/${b.n}">우리 목록에 있음</a>` : ""}</div>
-            <div class="bactions"><a class="btn sm" href="${esc(it.url)}" target="_blank" rel="noopener">${SRC_NAME[BS.src]}에서 보기</a>${b ? "" : `<a class="btn sm" href="${add}" target="_blank" rel="noopener">+ 목록에 추가</a>`}</div>
+            <div class="bactions"><a class="btn sm" href="${esc(it.url)}" target="_blank" rel="noopener">${SRC_NAME[BS.src]}에서 보기</a>${b ? "" : `<a class="btn sm" href="${esc(addUrl({ ...it, cover: /^https:/.test(it.cover) ? it.cover : "" }))}">+ 목록에 추가</a>`}</div>
           </div></div>`;
       };
       document.getElementById("best").innerHTML = items.length
@@ -519,13 +656,26 @@
       <dl class="info"><dt>저자</dt><dd>${esc(b.author)}</dd>${b.publisher ? `<dt>출판사</dt><dd>${esc(b.publisher)}</dd>` : ""}<dt>분야</dt><dd>${esc(b.field)}</dd>
       <dt>분량</dt><dd>${b.pages ? `약 ${b.pages}쪽 (${b.size})` : "-"}</dd><dt>난이도</dt><dd>${esc(b.level) || "-"}</dd>
       <dt>읽을 기간</dt><dd>${b.start ? `${b.start} ~ ${b.end} (${grade(b.start)})` : "선택 도서"}</dd>
+      ${b.by ? `<dt>등록</dt><dd>${esc(nameOf(b.by, b.byName))}</dd>` : ""}
       ${b.memo ? `<dt>메모</dt><dd>${esc(b.memo)}</dd>` : ""}</dl>
       <div class="btns" id="shop">${shopBtns(b)}</div>
       <div id="stbox"></div>
-      <div class="btns"><a class="btn" href="${b.url}" target="_blank" rel="noopener">책 정보 수정 (GitHub)</a>${b.core && b.status !== "done" ? `<a class="btn" href="#/order">읽는 순서 바꾸기</a>` : ""}</div></div></div>
+      <div class="btns">${b.core && b.status !== "done" ? `<a class="btn" href="#/order">읽는 순서 바꾸기</a>` : ""}${b.status !== "done" ? `<button class="btn" type="button" id="planBtn">${b.core ? "3년 일정에서 빼기" : "3년 일정에 넣기"}</button>` : ""}
+        ${canEdit(b) ? `<a class="btn" href="#/edit/${n}">책 정보 수정</a>` : ""}${canRemove(b) ? `<button class="btn danger" type="button" id="delBtn">목록에서 삭제</button>` : ""}</div></div></div>
       <h2>독후 정리와 가족 대화</h2><div id="talk"></div>`;
     drawStatus(n);
     live = what => { if (what === "state") drawStatus(n); };
+    const pb = document.getElementById("planBtn"), db = document.getElementById("delBtn");
+    if (pb) pb.onclick = () => {
+      if (!needFamily() || (b.core && !confirm("3년 일정에서 뺄까요? 뒤에 있는 책들이 앞으로 당겨져요."))) return;
+      pb.disabled = true; const now = books.find(x => x.n === n) || b;
+      (b.core ? dropFromPlan(now) : addToPlan(now)).then(() => { toast(b.core ? "일정에서 뺐어요." : "일정 맨 뒤에 넣었어요. 순서 바꾸기에서 옮길 수 있어요."); if (pb.isConnected) route(false); }, e => { pb.disabled = false; failed(e); });
+    };
+    if (db) db.onclick = () => {
+      if (!confirm(`"${b.title}"을(를) 가족 모두의 목록에서 삭제할까요? 전체 목록 맨 아래에서 되돌릴 수 있어요.`)) return;
+      db.disabled = true;
+      fam.removeBook(n, b.title).then(() => { toast("삭제했어요."); if (db.isConnected) location.replace("#/all"); }, e => { db.disabled = false; failed(e); });
+    };
     if (isMember()) viewTalk(n); else { document.getElementById("talk").innerHTML = `<div class="panel-card login">${gate()}</div>`; mountLogin(); }
     if (!coverOf(b)) findCover(b).then(u => {
       if (!u || !document.getElementById("dCover")) return;
@@ -536,8 +686,11 @@
     const b = books.find(x => x.n === n), box = document.getElementById("stbox"); if (!b || !box) return;
     box.previousElementSibling.closest(".dbody").querySelector(".chips").outerHTML = chips(b);
     const seg = [["todo", "안 읽음"], ["reading", "읽는 중"], ["done", "다 읽음"]];
-    box.innerHTML = `<div class="btns tight"><div class="seg" role="group" aria-label="읽음 표시">${seg.map(([v, l]) => `<button type="button" data-st="${v}" class="${b.status === v ? "on" : ""}" aria-pressed="${b.status === v}">${l}</button>`).join("")}</div>
+    const mine = isMember() ? mineOf(n) : null;
+    box.innerHTML = `${mine === null ? "" : `<div class="lbl">내 독서</div><div class="seg" role="group" aria-label="내 독서 목록">${[["", "안 담음"], ...Object.entries(MINE)].map(([v, l]) => `<button type="button" data-my="${v}" class="${mine === v ? "on" : ""}" aria-pressed="${mine === v}">${l}</button>`).join("")}</div>`}
+      <div class="lbl">가족 일정</div><div class="btns tight"><div class="seg" role="group" aria-label="읽음 표시">${seg.map(([v, l]) => `<button type="button" data-st="${v}" class="${b.status === v ? "on" : ""}" aria-pressed="${b.status === v}">${l}</button>`).join("")}</div>
       <label class="owncheck inline"><input type="checkbox" ${b.owned ? "checked" : ""}><span>보유</span></label></div>`;
+    box.querySelectorAll("[data-my]").forEach(x => x.onclick = () => { if (x.dataset.my !== mine) setMine(n, x.dataset.my); });
     box.querySelectorAll("[data-st]").forEach(x => x.onclick = () => { if (x.dataset.st !== b.status && needFamily()) fam.setStatus(n, x.dataset.st).catch(failed); });
     const cb = box.querySelector("input"); cb.onchange = () => { if (needFamily()) fam.setOwned({ [n]: cb.checked }).catch(failed); else cb.checked = !cb.checked; };
   }
@@ -566,7 +719,7 @@
       $p.innerHTML = posts.length ? posts.map(c => {
         const name = me.members[c.by] || c.name, mine = c.by === me.email;
         return `<article class="comment" data-id="${esc(c.id)}"><div class="who"><span class="ava">${esc(name.slice(0, 1))}</span><b>${esc(name)}</b><span>${when(c.at)}${c.edited ? " · 수정됨" : ""}</span><span class="spacer"></span>
-          ${mine && editing?.id !== c.id ? `<button class="link" type="button" data-p="edit">수정</button>` : ""}${mine || me.admin ? `<button class="link danger" type="button" data-p="del">삭제</button>` : ""}</div>
+          ${mine && editing?.id !== c.id ? `<button class="link" type="button" data-p="edit">수정</button>` : ""}${mine ? `<button class="link danger" type="button" data-p="del">삭제</button>` : ""}</div>
           ${editing?.id === c.id ? `<textarea rows="8" maxlength="20000" aria-label="글 수정">${esc(editing.text)}</textarea><div class="btns tight"><button class="btn primary" type="button" data-p="save">저장</button><button class="btn" type="button" data-p="cancel">취소</button></div>` : `<div class="body">${md(c.text)}</div>`}</article>`;
       }).join("") : `<p class="muted">아직 글이 없어요. 첫 글을 남겨보세요.</p>`;
     }
@@ -619,27 +772,30 @@
     $app.innerHTML = `<div class="panel-card help"><h1>사용법</h1>
     <h2>로그인</h2><p>오른쪽 위 <b>로그인</b>을 눌러 구글 계정을 고르세요. 아빠가 미리 등록한 이메일이면 바로 들어와요. 아니면 이름을 적고 <b>가족 등록 요청</b>을 누른 뒤 아빠가 승인하면 돼요. 그 기기에서는 다시 로그인하지 않아도 돼요. 카카오톡에서 연 화면에서는 구글 로그인이 안 되니 Safari나 Chrome에서 열어주세요.</p>
     <h2>독후 정리 · 가족 대화</h2><p>책 화면 아래 칸에 쓰고 <b>등록</b>을 누르세요. <b>독후 정리 양식 넣기</b>를 누르면 아래 양식이 들어가요. 쓰던 글은 등록하기 전까지 그 기기에 남아 있고, 등록된 가족만 볼 수 있어요.</p><pre class="tpl">${esc(TEMPLATE)}</pre>
-    <h2>읽음 표시 · 보유 · 읽는 순서</h2><p>책 화면에서 <b>안 읽음 · 읽는 중 · 다 읽음</b>과 <b>보유</b>를 누르면 바로 저장돼요. 순서는 3년 일정 탭의 <b>순서 바꾸기</b>에서 옮기고 <b>저장</b>을 누르세요.</p>
-    <h2>책 추가 · 수정 · 삭제 (GitHub)</h2><p>책 목록은 GitHub 저장소 <a href="${GH}">${OWNER}/${REPO}</a>에 있어서 아래 일은 GitHub 계정이 필요해요.</p><ul>
-      <li><b>추가:</b> <a href="${GH}/issues/new?template=add-book.yml" target="_blank" rel="noopener">새 책 추가</a> 양식을 채워요.</li>
-      <li><b>수정:</b> 책의 GitHub 화면에서 본문 오른쪽 위 <b>···</b> → <b>Edit</b>을 눌러 저자, 쪽수, 읽을 기간 등을 고쳐요. <code>### 제목</code> 줄은 그대로 두세요.</li>
-      <li><b>일정 시작일:</b> 3년 일정 탭의 <b>시작일 바꾸기</b>에서 날짜를 적고 등록하면 일정 전체가 다시 짜여요. 직접 바꾼 순서는 사라져요.</li>
-      <li><b>표지:</b> 표지가 없거나 다른 책이면, 책의 GitHub 본문을 Edit해서 맨 아래에 <code>### 표지</code> 줄과 이미지 주소(https://...)를 적어주세요. 하루 안에 반영돼요. 책 화면에는 밀리의 서재·리디셀렉트·YES24 버튼이 항상 있어요.</li>
-      <li><b>삭제:</b> 책의 GitHub 화면 아래 <b>Close issue</b>를 누르면 목록에서 빠져요. 다시 열면 돌아와요.</li></ul>
-    <p class="muted">가족 기록은 바로 반영돼요. GitHub에서 바꾼 책 목록을 바로 보려면 아래 "새로고침"을 누르세요.</p></div>`;
+    <h2>내 독서 목록</h2><p>책 화면의 <b>내 독서</b>에서 <b>읽고 싶어요 · 읽는 중 · 다 읽음</b>을 고르면 내 목록에 담겨요. <a href="#/mine">내 독서</a> 탭에서 내 목록과 다른 가족의 목록을 볼 수 있고, 내 목록은 나만 바꿀 수 있어요.</p>
+    <h2>가족 일정 · 보유 · 읽는 순서</h2><p>책 화면의 <b>가족 일정</b>은 3년 일정의 진행 표시라서 내 독서 목록과 따로 저장돼요. 순서는 3년 일정 탭의 <b>순서 바꾸기</b>에서 옮기고, 날짜를 통째로 미루거나 당기려면 <b>시작일 바꾸기</b>를 누르세요.</p>
+    <h2>책 등록 · 수정 · 삭제</h2><ul>
+      <li><b>등록:</b> 등록된 가족은 누구나 오른쪽 위 <a href="#/add">+ 새 책</a>에서 할 수 있어요. 베스트셀러 탭의 <b>+ 목록에 추가</b>를 누르면 칸이 채워져요.</li>
+      <li><b>일정에 넣기:</b> 새 책은 선택 도서로 들어가요. 책 화면에서 <b>3년 일정에 넣기</b>를 누르면 일정 맨 뒤에 붙어요.</li>
+      <li><b>수정:</b> 등록한 사람만 책 화면의 <b>책 정보 수정</b>에서 고칠 수 있어요. 표지도 여기서 바꿔요. 처음 목록의 책은 아빠가 고쳐요.</li>
+      <li><b>삭제:</b> 내가 등록한 책은 내가, 다른 사람이 등록한 책은 아빠가 지울 수 있어요. 전체 목록 맨 아래 <b>삭제한 책</b>에서 되돌릴 수 있어요.</li></ul>
+    <p class="muted">바꾼 내용은 가족 모두의 화면에 바로 반영돼요.</p></div>`;
   }
 
   // ---------- 라우팅 ----------
   function route(top) {
     live = null; if (postStop) { postStop(); postStop = null; }
     const h = location.hash.replace(/^#\/?/, "");
-    const tab = /^(plan|order)/.test(h) ? "plan" : h.startsWith("all") ? "all" : h.startsWith("help") ? "help" : h.startsWith("best") ? "best" : /^(book|family)/.test(h) ? "" : "now";
+    const tab = /^(plan|order)/.test(h) ? "plan" : h.startsWith("all") ? "all" : h.startsWith("help") ? "help" : h.startsWith("best") ? "best" : h.startsWith("mine") ? "mine" : /^(book|family|add|edit)/.test(h) ? "" : "now";
     document.querySelectorAll(".tabs .tab").forEach(a => a.classList.toggle("on", a.dataset.tab === tab));
     const m = h.match(/^book\/(\d+)/);
+    const ed = h.match(/^edit\/(\d+)/);
     if (m) viewBook(+m[1]);
+    else if (ed) viewForm(+ed[1]);
+    else if (h.startsWith("add")) viewForm(0, new URLSearchParams(h.split("?")[1] || ""));
     else if (h.startsWith("order")) viewOrder();
     else if (h.startsWith("family")) viewFamily();
-    else ({ now: viewNow, plan: viewPlan, all: viewAll, best: viewBest, help: viewHelp })[tab]();
+    else ({ now: viewNow, plan: viewPlan, all: viewAll, best: viewBest, mine: viewMine, help: viewHelp })[tab]();
     if (top !== false) window.scrollTo(0, 0);
   }
   async function start(force) {
@@ -649,10 +805,9 @@
       document.getElementById("updated").textContent = `업데이트 ${new Date(at).toLocaleTimeString("ko-KR", { timeStyle: "short" })}` + (staleMsg ? ` · 최신 정보를 못 받아 저장된 내용을 보여주고 있어요 (${staleMsg})` : "");
       applyState(); if (isMember()) { pruneOrder(); shareOldOwned(); } renderProgress(); route();
     } catch (e) {
-      $app.innerHTML = `<p class="notice">${esc(e.message)}</p><p><a href="${GH}/issues">GitHub에서 목록 보기</a></p>`;
+      $app.innerHTML = `<p class="notice">${esc(e.message)}</p><p class="muted">아래 "새로고침"을 눌러 다시 해주세요.</p>`;
     }
   }
-  document.getElementById("addBook").href = `${GH}/issues/new?template=add-book.yml`;
   window.addEventListener("hashchange", route);
   document.getElementById("refresh").onclick = () => start(true);
   start(false); loadFamily();
