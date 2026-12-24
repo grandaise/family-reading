@@ -116,9 +116,11 @@ export async function addBook(data) {
   await setDoc(ref("library", String(n)), { ...data, by: S.email, name: S.name.slice(0, 20), at: serverTimestamp() });
   return n;
 }
-export const editBook = (n, data) => S.library[n]
-  ? updateDoc(ref("library", String(n)), { ...data, edited: serverTimestamp() })
-  : setDoc(ref("library", String(n)), { ...data, by: S.email, name: S.name.slice(0, 20), at: serverTimestamp() });
+export async function editBook(n, data) {
+  if (!S.library[n]) return setDoc(ref("library", String(n)), { ...data, by: S.email, name: S.name.slice(0, 20), at: serverTimestamp() });
+  await updateDoc(ref("library", String(n)), { ...data, edited: serverTimestamp() });
+  if (data.cover) deleteDoc(ref("coverq", String(n))).catch(e => console.error(e)); // 표지를 직접 넣었으면 더 찾지 않는다
+}
 // 표지 찾기 부탁 (scripts/fetch_covers.py --family 가 읽는다)
 export const askCover = (n, { title, author, publisher }) => setDoc(ref("coverq", String(n)), { title, author, publisher });
 export async function setCover(n, cover) { await updateDoc(ref("library", String(n)), { cover }); await deleteDoc(ref("coverq", String(n))); }
