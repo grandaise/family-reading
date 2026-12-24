@@ -74,7 +74,7 @@ export async function googleButton(box, fail) {
     client_id: googleClientId, ux_mode: "popup", auto_select: false,
     callback: r => signInWithCredential(auth, GoogleAuthProvider.credential(r.credential)).catch(fail),
   });
-  google.accounts.id.renderButton(box, { type: "standard", theme: "outline", size: "large", shape: "pill", text: "signin_with", locale: "ko", width: 280 });
+  google.accounts.id.renderButton(box, { type: "standard", theme: "outline", size: "large", shape: "pill", text: "signin_with", locale: "ko", width: Math.min(400, box.clientWidth) }); // 구글이 허용하는 최대 너비가 400
 }
 // 위 버튼을 쓸 수 없을 때의 예비 방법
 export function login() {
