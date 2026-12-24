@@ -12,6 +12,7 @@
 ## 파일
 - `index.html`, `app.js`, `style.css`: 사이트 (GitHub 이슈를 읽어서 보여줘요)
 - `family.js`: 구글 로그인과 가족 기록 · `firebase-config.js`: Firebase 연결 주소 · `firestore.rules`: 보안 규칙 (Firebase 콘솔에 붙여 넣어야 적용돼요)
+- `calendar.js`: 읽는 중인 책의 목표일을 본인 구글 캘린더와 맞춰요
 - `BOOKS.md`, `data/books.json`: 처음 고른 도서 107권과 3년 일정 (기록용, 일정은 더 이상 쓰지 않아요)
 - `scripts/`: 처음 목록과 일정을 만들고 이슈로 올린 스크립트, 표지 찾기(`fetch_covers.py`)
 - `data/covers.json`: 책 표지 주소. GitHub Actions "책 표지 가져오기"가 매일 채워요

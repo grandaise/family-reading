@@ -73,13 +73,15 @@ export function watch(notify) {
 
 // 구글이 직접 그려 주는 로그인 버튼. firebaseapp.com 중간 페이지를 거치지 않아 아이폰 Chrome 등의 "missing initial state" 오류를 피한다.
 let gsi = null;
-export async function googleButton(box, fail) {
-  if (!googleClientId) throw new Error("googleClientId 없음");
-  gsi ||= new Promise((ok, no) => {
+export function loadGsi() {
+  return gsi ||= new Promise((ok, no) => {
     const s = document.createElement("script"); s.src = "https://accounts.google.com/gsi/client"; s.async = true;
     s.onload = ok; s.onerror = () => { gsi = null; no(new Error("구글 로그인 버튼을 불러오지 못함")); }; document.head.append(s);
   });
-  await gsi;
+}
+export async function googleButton(box, fail) {
+  if (!googleClientId) throw new Error("googleClientId 없음");
+  await loadGsi();
   google.accounts.id.initialize({
     client_id: googleClientId, ux_mode: "popup", auto_select: false,
     callback: r => signInWithCredential(auth, GoogleAuthProvider.credential(r.credential)).catch(fail),
@@ -120,9 +122,14 @@ export const editBook = (n, data) => S.library[n]
 export const removeBook = (n, title) => setDoc(ref("removed", String(n)), { title, by: S.email, at: serverTimestamp() });
 export const restoreBook = n => deleteDoc(ref("removed", String(n)));
 // st: want(읽고 싶어요) · reading(읽는 중) · done(다 읽음) · ""(목록에서 빼기)
-export const setMine = (n, st) => setDoc(ref("readers", S.email), { books: { [n]: st ? { st, at: Date.now() } : deleteField() } }, { merge: true });
-// 읽는 중인 책의 목표일 (YYYY-MM-DD, 비우면 지움)
-export const setGoal = (n, goal) => setDoc(ref("readers", S.email), { books: { [n]: { goal: goal || deleteField() } } }, { merge: true });
+// 캘린더에 넣은 일정이 남아 있으면(keep) 일정을 지울 수 있게 기록은 두고 목록에서만 뺀다. 목표일은 읽는 중일 때만 둔다
+export const setMine = (n, st, keep) => setDoc(ref("readers", S.email), {
+  books: { [n]: st || keep ? { st, at: Date.now(), ...(st !== "reading" && { goal: deleteField() }) } : deleteField() },
+}, { merge: true });
+// 읽는 중인 책의 목표일 (YYYY-MM-DD, 비우면 지움). synced: 캘린더에서 읽어 온 날짜
+export const setGoal = (n, goal, synced) => setDoc(ref("readers", S.email), { books: { [n]: { goal: goal || deleteField(), ...(synced && { evGoal: goal }) } } }, { merge: true });
+// 구글 캘린더 일정 (calendar.js)
+export const setCal = (n, v) => setDoc(ref("readers", S.email), { books: { [n]: { ev: v?.ev || deleteField(), evGoal: v?.evGoal || deleteField() } } }, { merge: true });
 
 const posts = n => collection(db, "books", String(n), "posts");
 export const watchPosts = (n, cb, fail) => onSnapshot(query(posts(n), orderBy("at")), s =>
