@@ -89,7 +89,7 @@
   // ---------- 가족 기록 (구글 로그인) ----------
   const STATE_KEY = "fr-state-v1"; // 로그인 확인이 끝나기 전에 보여줄 마지막 기록
   let fam = null, me = { status: "loading", members: {}, requests: {} }, live = null, postStop = null;
-  const NO_STATE = { shelf: {}, library: {}, removed: {}, readers: {} };
+  const NO_STATE = { shelf: {}, library: {}, removed: {}, readers: {}, share: false };
   let state = NO_STATE;
   try { state = { ...NO_STATE, ...JSON.parse(localStorage.getItem(STATE_KEY) || "null") }; } catch (e) { }
   const isMember = () => me.status === "member";
@@ -174,7 +174,7 @@
   function onFamily(s, what) {
     me = s;
     if (what !== "members") {
-      if (isMember()) state = { shelf: s.shelf, library: s.library, removed: s.removed, readers: s.readers };
+      if (isMember()) state = { shelf: s.shelf, library: s.library, removed: s.removed, readers: s.readers, share: s.share };
       else if (s.status === "out" || s.status === "guest") state = NO_STATE;
       try { isMember() ? localStorage.setItem(STATE_KEY, JSON.stringify(state)) : s.status !== "loading" && s.status !== "error" && localStorage.removeItem(STATE_KEY); } catch (e) { }
     }
@@ -313,7 +313,8 @@
       mountLogin(); return;
     }
     const draw = () => {
-      if (!me.members[who]) who = me.email;
+      const shown = people().filter(([m]) => m === me.email || state.readers[m]); // 받은 목록만 (family.js)
+      if (!shown.some(([m]) => m === who)) who = me.email;
       const self = who === me.email, list = state.readers[who] || {}, atOf = b => list[b.n].at || 0;
       const pick = st => books.filter(b => mineOf(b.n, who) === st).sort((a, b) => atOf(b) - atOf(a));
       const lists = { reading: pick("reading").sort((a, b) => (goalOf(a.n, who) || "9").localeCompare(goalOf(b.n, who) || "9")), want: pick("want"), done: pick("done") };
@@ -330,13 +331,15 @@
       const years = [...new Set(lists.done.map(b => day(b).getFullYear()))];
       const empty = { reading: "읽는 중인 책이 없어요.", want: "읽고 싶은 책을 담아보세요.", done: "아직 완독한 책이 없어요." }[shelf];
       $app.innerHTML = `<h1>${self ? "내" : `${esc(nameOf(who))}의`} 독서</h1>
-        ${people().length > 1 ? `<div class="seg people" role="group" aria-label="누구의 목록">${people().map(([m, name]) => `<button type="button" data-who="${esc(m)}" class="${m === who ? "on" : ""}" aria-pressed="${m === who}">${m === me.email ? "나" : esc(name)}</button>`).join("")}</div>` : ""}
+        ${shown.length > 1 ? `<div class="seg people" role="group" aria-label="누구의 목록">${shown.map(([m, name]) => `<button type="button" data-who="${esc(m)}" class="${m === who ? "on" : ""}" aria-pressed="${m === who}">${m === me.email ? "나" : esc(name)}</button>`).join("")}</div>` : ""}
         ${soon.length ? `<div class="notice soon">${soon.map(b => `<div>「${esc(b.title)}」 목표일이 ${left(b)}.</div>`).join("")}</div>` : ""}
         <div class="stats three">${[["reading", "읽는 중", "reading"], ["want", "읽고 싶어요", ""], ["done", "완독", "ok"]].map(([st, l, c]) => `<button type="button" class="stat ${c} ${shelf === st ? "on" : ""}" data-shelf="${st}" aria-pressed="${shelf === st}">${l} <b>${lists[st].length}</b></button>`).join("")}</div>
         ${self && shelf === "reading" ? calBar() : ""}
         ${!cur.length ? `<p class="note">${self ? `${empty} <a href="#/all">전체 목록</a>에서 책을 골라 담을 수 있어요.` : "아직 담은 책이 없어요."}</p>`
           : shelf === "done" ? years.map(y => { const l = cur.filter(b => day(b).getFullYear() === y); return `<h2>${y}년 (${l.length}권)</h2><div class="grid">${l.map(item).join("")}</div>`; }).join("")
-          : `<div class="grid">${cur.map(item).join("")}</div>`}`;
+          : `<div class="grid">${cur.map(item).join("")}</div>`}
+        ${self ? `<div class="calbar share"><label class="switch"><input type="checkbox" id="share" ${state.share ? "checked" : ""}><b>가족에게 내 독서 공개</b></label>
+          <span>${state.share ? "등록된 가족 모두가 내가 담은 책과 목표일, 완독 목록을 볼 수 있어요." : "켜면 등록된 가족 모두가 내가 담은 책과 목표일, 완독 목록을 볼 수 있어요."} 책에 남긴 독후 정리와 대화는 이 설정과 상관없이 가족이 함께 봐요.</span></div>` : ""}`;
       $app.querySelectorAll("[data-who]").forEach(x => x.onclick = () => { who = x.dataset.who; draw(); });
       $app.querySelectorAll("[data-shelf]").forEach(x => x.onclick = () => { shelf = x.dataset.shelf; draw(); $app.querySelector(`[data-shelf="${shelf}"]`).focus(); });
       $app.querySelectorAll("[data-to]").forEach(x => x.onclick = () => {
@@ -344,6 +347,8 @@
         toast(to === "done" ? "완독했어요! 완독 목록에 담았어요." : to ? "읽는 중으로 옮겼어요. 목표일도 정해보세요." : "내 독서에서 뺐어요.");
       });
       bindGoals($app);
+      const sh = document.getElementById("share");
+      if (sh) sh.onchange = () => { const on = sh.checked; fam.setShare(on).then(() => toast(on ? "가족에게 공개했어요." : "공개를 껐어요."), e => { sh.checked = !on; failed(e); }); };
       $app.querySelectorAll("[data-cal]").forEach(x => x.onclick = () => x.dataset.cal === "sync" ? calSync() : calUnlink());
     };
     live = what => { // 날짜를 고르는 중에 다른 가족의 기록이 들어와도 입력 칸을 다시 그리지 않는다
@@ -605,7 +610,7 @@
     $app.innerHTML = `<div class="panel-card help"><h1>사용법</h1>
     <h2>로그인</h2><p>오른쪽 위 <b>로그인</b>을 눌러 구글 계정을 고르세요. 아빠가 미리 등록한 이메일이면 바로 들어와요. 아니면 이름을 적고 <b>가족 등록 요청</b>을 누른 뒤 아빠가 승인하면 돼요. 그 기기에서는 다시 로그인하지 않아도 돼요. 카카오톡에서 연 화면에서는 구글 로그인이 안 되니 Safari나 Chrome에서 열어주세요.</p>
     <h2>독후 정리 · 가족 대화</h2><p>책 화면 아래 칸에 쓰고 <b>등록</b>을 누르세요. <b>독후 정리 양식 넣기</b>를 누르면 아래 양식이 들어가요. 쓰던 글은 등록하기 전까지 그 기기에 남아 있고, 등록된 가족만 볼 수 있어요.</p><pre class="tpl">${esc(TEMPLATE)}</pre>
-    <h2>내 독서</h2><p><a href="#/all">전체 목록</a>의 책마다 있는 <b>+ 내 독서에 담기</b>나 책 화면의 <b>내 독서</b>에서 <b>읽고 싶어요 · 읽는 중 · 완독</b>을 고르세요. 다른 가족의 목록도 볼 수 있고, 내 목록은 나만 바꿀 수 있어요.</p>
+    <h2>내 독서</h2><p><a href="#/all">전체 목록</a>의 책마다 있는 <b>+ 내 독서에 담기</b>나 책 화면의 <b>내 독서</b>에서 <b>읽고 싶어요 · 읽는 중 · 완독</b>을 고르세요. 내 독서 아래의 <b>가족에게 내 독서 공개</b>는 처음에 꺼져 있고, 켜면 등록된 가족 모두가 봐요. 언제든 다시 끌 수 있어요. 공개해도 바꾸는 건 나만 할 수 있어요.</p>
     <h2>목표일</h2><p><b>읽는 중</b>인 책에 다 읽고 싶은 날짜를 직접 정할 수 있어요. 정하지 않아도 돼요. 일주일 안으로 다가오면 내 독서 화면 위에 알려줘요.</p>
     <p>내 독서의 <b>구글 캘린더 연결</b>을 누르면 목표일이 내 구글 캘린더에 들어가고, 일주일 전 아침 9시에 캘린더 앱이 알려줘요(일주일이 안 남았으면 하루 전). 여기서 목표일을 바꾸면 캘린더도 바뀌어요. 캘린더에서 날짜를 바꿨으면 <b>캘린더에서 바꾼 날짜 가져오기</b>를 누르세요. 휴대폰에서는 구글 캘린더 앱의 알림이 켜져 있어야 해요.</p>
     <h2>책 등록 · 수정 · 삭제</h2><ul>
