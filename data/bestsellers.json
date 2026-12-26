@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-26 02:12",
+ "updated": "2026-12-26 11:18",
  "sources": {
   "yes24": {
    "daily": {
@@ -39,19 +39,19 @@
      },
      {
       "rank": 5,
-      "title": "서늘한 대화",
-      "author": "정재승",
-      "publisher": "어크로스",
-      "cover": "https://image.yes24.com/goods/197648352/L",
-      "url": "https://www.yes24.com/product/goods/197648352"
+      "title": "흔한남매 24",
+      "author": "흔한남매 원저, 백난도, 유난희, 흔한컴퍼니",
+      "publisher": "미래엔아이세움",
+      "cover": "https://image.yes24.com/goods/203927306/L",
+      "url": "https://www.yes24.com/product/goods/203927306"
      },
      {
       "rank": 6,
-      "title": "마음의 어휘력",
-      "author": "조아란, 권희, 이정윤",
-      "publisher": "페이지2북스",
-      "cover": "https://image.yes24.com/goods/195028168/L",
-      "url": "https://www.yes24.com/product/goods/195028168"
+      "title": "2027 큰별쌤 최태성 시대별 기출문제집 한국사능력검정시험 심화(1·2·3급)",
+      "author": "최태성",
+      "publisher": "비상교육",
+      "cover": "https://image.yes24.com/goods/202621795/L",
+      "url": "https://www.yes24.com/product/goods/202621795"
      },
      {
       "rank": 7,
@@ -63,46 +63,14 @@
      },
      {
       "rank": 8,
-      "title": "흔한남매 24",
-      "author": "흔한남매 원저, 백난도, 유난희, 흔한컴퍼니",
-      "publisher": "미래엔아이세움",
-      "cover": "https://image.yes24.com/goods/203927306/L",
-      "url": "https://www.yes24.com/product/goods/203927306"
+      "title": "마음의 어휘력",
+      "author": "조아란, 권희, 이정윤",
+      "publisher": "페이지2북스",
+      "cover": "https://image.yes24.com/goods/195028168/L",
+      "url": "https://www.yes24.com/product/goods/195028168"
      },
      {
       "rank": 9,
-      "title": "가호",
-      "author": "무라카미 하루키, 홍은주",
-      "publisher": "문학동네",
-      "cover": "https://image.yes24.com/goods/197068949/L",
-      "url": "https://www.yes24.com/product/goods/197068949"
-     },
-     {
-      "rank": 10,
-      "title": "2027 큰별쌤 최태성 시대별 기출문제집 한국사능력검정시험 심화(1·2·3급)",
-      "author": "최태성",
-      "publisher": "비상교육",
-      "cover": "https://image.yes24.com/goods/202621795/L",
-      "url": "https://www.yes24.com/product/goods/202621795"
-     },
-     {
-      "rank": 11,
-      "title": "공부의 종말",
-      "author": "로랑 알렉상드르, 올리비에 바보, 조민영",
-      "publisher": "부키",
-      "cover": "https://image.yes24.com/goods/199833174/L",
-      "url": "https://www.yes24.com/product/goods/199833174"
-     },
-     {
-      "rank": 12,
-      "title": "한국사 이상현상 연구원",
-      "author": "최인서",
-      "publisher": "다이브",
-      "cover": "https://image.yes24.com/goods/195265894/L",
-      "url": "https://www.yes24.com/product/goods/195265894"
-     },
-     {
-      "rank": 13,
       "title": "쇼펜하우어 인생수업 (30만 부 기념 개정증보판)",
       "author": "아르투어 쇼펜하우어, 김지민",
       "publisher": "하이스트",
@@ -110,31 +78,39 @@
       "url": "https://www.yes24.com/product/goods/125085536"
      },
      {
+      "rank": 10,
+      "title": "가호",
+      "author": "무라카미 하루키, 홍은주",
+      "publisher": "문학동네",
+      "cover": "https://image.yes24.com/goods/197068949/L",
+      "url": "https://www.yes24.com/product/goods/197068949"
+     },
+     {
+      "rank": 11,
+      "title": "서늘한 대화",
+      "author": "정재승",
+      "publisher": "어크로스",
+      "cover": "https://image.yes24.com/goods/197648352/L",
+      "url": "https://www.yes24.com/product/goods/197648352"
+     },
+     {
+      "rank": 12,
+      "title": "급류",
+      "author": "정대건",
+      "publisher": "민음사",
+      "cover": "https://image.yes24.com/goods/116586303/L",
+      "url": "https://www.yes24.com/product/goods/116586303"
+     },
+     {
+      "rank": 13,
+      "title": "고슴도치 딜레마",
+      "author": "아르투어 쇼펜하우어, 어나니머스",
+      "publisher": "떠오름",
+      "cover": "https://image.yes24.com/goods/203720942/L",
+      "url": "https://www.yes24.com/product/goods/203720942"
+     },
+     {
       "rank": 14,
-      "title": "브람스를 좋아하세요...",
-      "author": "프랑수아즈 사강, 김남주",
-      "publisher": "민음사",
-      "cover": "https://image.yes24.com/goods/2950700/L",
-      "url": "https://www.yes24.com/product/goods/2950700"
-     },
-     {
-      "rank": 15,
-      "title": "데미안",
-      "author": "헤르만 헤세, 전영애",
-      "publisher": "민음사",
-      "cover": "https://image.yes24.com/goods/176787/L",
-      "url": "https://www.yes24.com/product/goods/176787"
-     },
-     {
-      "rank": 16,
-      "title": "인생을 위한 최소한의 생각",
-      "author": "신영준, 고영성",
-      "publisher": "상상스퀘어",
-      "cover": "https://image.yes24.com/goods/177044720/L",
-      "url": "https://www.yes24.com/product/goods/177044720"
-     },
-     {
-      "rank": 17,
       "title": "노르웨이의 숲",
       "author": "무라카미 하루키, 양억관",
       "publisher": "민음사",
@@ -142,15 +118,7 @@
       "url": "https://www.yes24.com/product/goods/44499829"
      },
      {
-      "rank": 18,
-      "title": "365일 세계 미술관 도슨트 투어",
-      "author": "최상운",
-      "publisher": "현대지성",
-      "cover": "https://image.yes24.com/goods/199210724/L",
-      "url": "https://www.yes24.com/product/goods/199210724"
-     },
-     {
-      "rank": 19,
+      "rank": 15,
       "title": "2027 큰별쌤 최태성 기출 500제 한국사능력검정시험 심화(1·2·3급)",
       "author": "최태성",
       "publisher": "비상교육",
@@ -158,12 +126,44 @@
       "url": "https://www.yes24.com/product/goods/202621515"
      },
      {
-      "rank": 20,
+      "rank": 16,
+      "title": "한국사 이상현상 연구원",
+      "author": "최인서",
+      "publisher": "다이브",
+      "cover": "https://image.yes24.com/goods/195265894/L",
+      "url": "https://www.yes24.com/product/goods/195265894"
+     },
+     {
+      "rank": 17,
+      "title": "브람스를 좋아하세요...",
+      "author": "프랑수아즈 사강, 김남주",
+      "publisher": "민음사",
+      "cover": "https://image.yes24.com/goods/2950700/L",
+      "url": "https://www.yes24.com/product/goods/2950700"
+     },
+     {
+      "rank": 18,
+      "title": "데미안",
+      "author": "헤르만 헤세, 전영애",
+      "publisher": "민음사",
+      "cover": "https://image.yes24.com/goods/176787/L",
+      "url": "https://www.yes24.com/product/goods/176787"
+     },
+     {
+      "rank": 19,
       "title": "절창 切創",
       "author": "구병모",
       "publisher": "문학동네",
       "cover": "https://image.yes24.com/goods/153497469/L",
       "url": "https://www.yes24.com/product/goods/153497469"
+     },
+     {
+      "rank": 20,
+      "title": "세네카, 오늘을 빼앗기고 있는 당신에게",
+      "author": "루키우스 안나이우스 세네카, 하와이 대저택",
+      "publisher": "논픽션",
+      "cover": "https://image.yes24.com/goods/192474512/L",
+      "url": "https://www.yes24.com/product/goods/192474512"
      }
     ]
    },
@@ -417,19 +417,19 @@
      },
      {
       "rank": 11,
-      "title": "365일 세계 미술관 도슨트 투어",
-      "author": "최상운",
-      "publisher": "현대지성",
-      "cover": "https://image.yes24.com/goods/199210724/L",
-      "url": "https://www.yes24.com/product/goods/199210724"
-     },
-     {
-      "rank": 12,
       "title": "쇼펜하우어 인생수업 (30만 부 기념 개정증보판)",
       "author": "아르투어 쇼펜하우어, 김지민",
       "publisher": "하이스트",
       "cover": "https://image.yes24.com/goods/125085536/L",
       "url": "https://www.yes24.com/product/goods/125085536"
+     },
+     {
+      "rank": 12,
+      "title": "365일 세계 미술관 도슨트 투어",
+      "author": "최상운",
+      "publisher": "현대지성",
+      "cover": "https://image.yes24.com/goods/199210724/L",
+      "url": "https://www.yes24.com/product/goods/199210724"
      },
      {
       "rank": 13,
@@ -457,14 +457,6 @@
      },
      {
       "rank": 16,
-      "title": "옥스브리지의 철학 수업",
-      "author": "고요엘",
-      "publisher": "상상스퀘어",
-      "cover": "https://image.yes24.com/goods/195225852/L",
-      "url": "https://www.yes24.com/product/goods/195225852"
-     },
-     {
-      "rank": 17,
       "title": "프로젝트 헤일메리",
       "author": "앤디 위어, 강동혁",
       "publisher": "알에이치코리아(RHK)",
@@ -472,12 +464,20 @@
       "url": "https://www.yes24.com/product/goods/101375755"
      },
      {
+      "rank": 17,
+      "title": "2027 큰별쌤 최태성 시대별 기출문제집 한국사능력검정시험 심화(1·2·3급)",
+      "author": "최태성",
+      "publisher": "비상교육",
+      "cover": "https://image.yes24.com/goods/202621795/L",
+      "url": "https://www.yes24.com/product/goods/202621795"
+     },
+     {
       "rank": 18,
-      "title": "동물농장",
-      "author": "조지 오웰, 도정일",
-      "publisher": "민음사",
-      "cover": "https://image.yes24.com/goods/17352/L",
-      "url": "https://www.yes24.com/product/goods/17352"
+      "title": "옥스브리지의 철학 수업",
+      "author": "고요엘",
+      "publisher": "상상스퀘어",
+      "cover": "https://image.yes24.com/goods/195225852/L",
+      "url": "https://www.yes24.com/product/goods/195225852"
      },
      {
       "rank": 19,
@@ -489,11 +489,11 @@
      },
      {
       "rank": 20,
-      "title": "2027 큰별쌤 최태성 시대별 기출문제집 한국사능력검정시험 심화(1·2·3급)",
-      "author": "최태성",
-      "publisher": "비상교육",
-      "cover": "https://image.yes24.com/goods/202621795/L",
-      "url": "https://www.yes24.com/product/goods/202621795"
+      "title": "동물농장",
+      "author": "조지 오웰, 도정일",
+      "publisher": "민음사",
+      "cover": "https://image.yes24.com/goods/17352/L",
+      "url": "https://www.yes24.com/product/goods/17352"
      }
     ]
    }
@@ -733,14 +733,6 @@
      },
      {
       "rank": 9,
-      "title": "2027 큰별쌤 최태성의 한국사능력검정시험 심화(1, 2, 3급) 개념서 (하)",
-      "author": "최태성",
-      "publisher": "비상교육",
-      "cover": "https://image.aladin.co.kr/product/40757/2/cover200/k782131452_1.jpg",
-      "url": "https://www.aladin.co.kr/shop/wproduct.aspx?ItemId=407570222"
-     },
-     {
-      "rank": 10,
       "title": "브람스를 좋아하세요...",
       "author": "프랑수아즈 사강, 김남주",
       "publisher": "민음사",
@@ -748,12 +740,20 @@
       "url": "https://www.aladin.co.kr/shop/wproduct.aspx?ItemId=2156605"
      },
      {
+      "rank": 10,
+      "title": "2027 큰별쌤 최태성의 한국사능력검정시험 심화(1, 2, 3급) 개념서 (하)",
+      "author": "최태성",
+      "publisher": "비상교육",
+      "cover": "https://image.aladin.co.kr/product/40757/2/cover200/k782131452_1.jpg",
+      "url": "https://www.aladin.co.kr/shop/wproduct.aspx?ItemId=407570222"
+     },
+     {
       "rank": 11,
-      "title": "모순",
-      "author": "양귀자",
-      "publisher": "쓰다",
-      "cover": "https://image.aladin.co.kr/product/2584/37/cover200/s392131969_1.jpg",
-      "url": "https://www.aladin.co.kr/shop/wproduct.aspx?ItemId=25843736"
+      "title": "한국사 이상현상 연구원",
+      "author": "최인서",
+      "publisher": "다이브",
+      "cover": "https://image.aladin.co.kr/product/40090/97/cover200/s802132978_1.jpg",
+      "url": "https://www.aladin.co.kr/shop/wproduct.aspx?ItemId=400909759"
      },
      {
       "rank": 12,
@@ -765,11 +765,11 @@
      },
      {
       "rank": 13,
-      "title": "한국사 이상현상 연구원",
-      "author": "최인서",
-      "publisher": "다이브",
-      "cover": "https://image.aladin.co.kr/product/40090/97/cover200/s802132978_1.jpg",
-      "url": "https://www.aladin.co.kr/shop/wproduct.aspx?ItemId=400909759"
+      "title": "모순",
+      "author": "양귀자",
+      "publisher": "쓰다",
+      "cover": "https://image.aladin.co.kr/product/2584/37/cover200/s392131969_1.jpg",
+      "url": "https://www.aladin.co.kr/shop/wproduct.aspx?ItemId=25843736"
      },
      {
       "rank": 14,
@@ -789,11 +789,11 @@
      },
      {
       "rank": 16,
-      "title": "처음 읽는 그리스 로마 신화 16",
-      "author": "최설희, 한현동, 정수영",
-      "publisher": "미래엔아이세움",
-      "cover": "https://image.aladin.co.kr/product/40982/56/cover200/k222132787_1.jpg",
-      "url": "https://www.aladin.co.kr/shop/wproduct.aspx?ItemId=409825632"
+      "title": "마음의 어휘력",
+      "author": "조아란, 권희, 이정윤",
+      "publisher": "페이지2(page2)",
+      "cover": "https://image.aladin.co.kr/product/40014/38/cover200/k842130135_1.jpg",
+      "url": "https://www.aladin.co.kr/shop/wproduct.aspx?ItemId=400143853"
      },
      {
       "rank": 17,
@@ -805,11 +805,11 @@
      },
      {
       "rank": 18,
-      "title": "마음의 어휘력",
-      "author": "조아란, 권희, 이정윤",
-      "publisher": "페이지2(page2)",
-      "cover": "https://image.aladin.co.kr/product/40014/38/cover200/k842130135_1.jpg",
-      "url": "https://www.aladin.co.kr/shop/wproduct.aspx?ItemId=400143853"
+      "title": "처음 읽는 그리스 로마 신화 16",
+      "author": "최설희, 한현동, 정수영",
+      "publisher": "미래엔아이세움",
+      "cover": "https://image.aladin.co.kr/product/40982/56/cover200/k222132787_1.jpg",
+      "url": "https://www.aladin.co.kr/shop/wproduct.aspx?ItemId=409825632"
      },
      {
       "rank": 19,
@@ -821,11 +821,11 @@
      },
      {
       "rank": 20,
-      "title": "[세트] 디어 제인 오스틴 에디션 2기 세트 - 전3권",
-      "author": "제인 오스틴, 김선형",
-      "publisher": "엘리",
-      "cover": "https://image.aladin.co.kr/product/40744/77/cover200/s402132575_1.jpg",
-      "url": "https://www.aladin.co.kr/shop/wproduct.aspx?ItemId=407447773"
+      "title": "소심한 사자들에게 니체가",
+      "author": "진은영",
+      "publisher": "창비",
+      "cover": "https://image.aladin.co.kr/product/40913/53/cover200/8936482998_1.jpg",
+      "url": "https://www.aladin.co.kr/shop/wproduct.aspx?ItemId=409135344"
      }
     ]
    },
