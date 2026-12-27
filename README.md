@@ -17,3 +17,4 @@
 - `scripts/`: 처음 목록과 일정을 만들고 이슈로 올린 스크립트, 표지 찾기(`fetch_covers.py`)
 - `data/covers.json`: 책 표지 주소. GitHub Actions "책 표지 가져오기"가 매일 채워요
 - `data/family-covers.json`: 사이트에서 등록한 책의 표지. 같은 작업이 매시간 찾아요
+- `data/keyword-books.json`: 가족이 "이런 책은 어때요?"에 넣은 키워드와 연관된 책. GitHub Actions "키워드 추천 책 찾기"(`scripts/fetch_keywords.py`)가 카카오 책 검색으로 찾아요

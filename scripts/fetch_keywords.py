@@ -1,0 +1,88 @@
+"""가족이 등록한 키워드와 연관된 책을 카카오 책 검색으로 찾아 data/keyword-books.json 에 저장한다. (GitHub Actions에서 실행)
+- 사이트가 Firebase keywords 에 올린 키워드(누구나 읽을 수 있음)를 읽는다. 결과는 키워드 번호로 저장하고 키워드는 적지 않는다.
+- 카카오의 관련도 순서를 따르되 수험서·어린이책·절판된 책·같은 책의 다른 판본은 뺀다.
+- 새 키워드는 바로, 이미 찾은 키워드는 일주일마다 다시 찾는다. 삭제한 키워드의 결과는 지운다.
+실행: KAKAO_REST_KEY=... python3 scripts/fetch_keywords.py
+"""
+import datetime, json, os, re, sys, time, urllib.parse, urllib.request
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+OUT = os.path.join(ROOT, "data", "keyword-books.json")
+KEEP, PAGES, DAYS, MAX_WORDS = 20, 3, 7, 30
+
+EXAM = re.compile(r"문제집|기본서|수험|기출|자격증|공무원|계리직|독학사|독학학위|검정고시|검정시험|능력시험|모의고사|수능|내신|학습지|워크북|총정리|핵심요약|\d급|임용|실기|봉투|시대에듀|에듀윌|교육방송교재")
+KIDS = re.compile(r"어린이|주니어|키즈|유아|아동|초등|세이펜|그림책|아울북|색칠|스티커")
+ADULT = re.compile(r"19세|19금|성인용|관능|에로")
+REPRINT = re.compile(r"초판본|표지\s*디자인")  # 옛 표지를 되살린 판본은 '디자인' 같은 키워드에 잘못 걸린다
+
+def get(url, headers=None):
+    for i in range(4):  # 카카오 연결이 가끔 시간 초과된다
+        try:
+            with urllib.request.urlopen(urllib.request.Request(url, headers=headers or {}), timeout=10) as r:
+                return json.loads(r.read().decode("utf-8"))
+        except Exception as e:
+            if i == 3: raise
+            print("  다시 시도:", e, flush=True); time.sleep(2 * (i + 1))
+
+def norm(t):
+    """판본만 다른 같은 책을 하나로 본다: 괄호와 부제, 권 번호를 뗀다."""
+    t = re.sub(r"\s*[(\[].*?[)\]]\s*", "", t).split(":")[0]
+    return re.sub(r"[^가-힣A-Za-z0-9]", "", re.sub(r"\s+\d+$", "", t.strip())).lower()
+
+def pick(docs, seen, authors):
+    out = []
+    for d in docs:
+        title, author = (d.get("title") or "").strip(), ", ".join(d.get("authors") or [])
+        text = f"{title} {d.get('publisher') or ''}"
+        if d.get("status") != "정상판매" or not d.get("thumbnail") or (d.get("price") or 0) < 5000: continue
+        if EXAM.search(text) or KIDS.search(text) or ADULT.search(text) or REPRINT.search(title): continue
+        key, first = norm(title), (d.get("authors") or [""])[0]
+        if not key or key in seen or (first and authors.get(first, 0) >= 2): continue  # 한 사람 책으로 채워지지 않게
+        seen.add(key); authors[first] = authors.get(first, 0) + 1
+        m = re.search(r"fname=([^&]+)", d["thumbnail"])  # 더 큰 원본 이미지 주소
+        cover = (urllib.parse.unquote(m[1]) if m else d["thumbnail"]).replace("http://", "https://")
+        about = re.sub(r"\s+", " ", d.get("contents") or "").strip()
+        out.append({"title": title, "author": author, "publisher": d.get("publisher") or "", "cover": cover if cover.startswith("https://") else "",
+                    "about": about[:90] + "…" if len(about) > 90 else about})
+    return out
+
+def search(word, key):
+    found, seen, authors = [], set(), {}
+    for page in range(1, PAGES + 1):
+        data = get("https://dapi.kakao.com/v3/search/book?" + urllib.parse.urlencode({"query": word, "size": 50, "page": page}), {"Authorization": f"KakaoAK {key}"})
+        found += pick(data.get("documents", []), seen, authors)
+        if len(found) >= KEEP or data.get("meta", {}).get("is_end", True): break
+    return found[:KEEP]
+
+def keywords():
+    cfg = open(os.path.join(ROOT, "firebase-config.js"), encoding="utf-8").read()
+    base = os.environ.get("FIRESTORE_URL", "https://firestore.googleapis.com")
+    data = get(f"{base}/v1/projects/{re.search(r'projectId: .([^,]+).,', cfg)[1]}/databases/(default)/documents/keywords?pageSize=300")
+    words = {d["name"].rsplit("/", 1)[1]: d.get("fields", {}).get("word", {}).get("stringValue", "").strip() for d in data.get("documents", [])}
+    return dict(sorted((n, w) for n, w in words.items() if re.fullmatch(r"\d{13}", n) and w)[:MAX_WORDS])
+
+def main():
+    key = os.environ.get("KAKAO_REST_KEY", "").strip()
+    if not key: sys.exit("KAKAO_REST_KEY 가 없어요")
+    try:
+        words = keywords()
+    except Exception as e:
+        print("keywords 를 읽지 못함 (보안 규칙을 게시했는지 확인):", e); return
+    old = json.load(open(OUT, encoding="utf-8")) if os.path.exists(OUT) else {}
+    today, new, bad = datetime.date.today(), {}, 0
+    for n, word in words.items():
+        prev = old.get(n)
+        if prev and (today - datetime.date.fromisoformat(prev["at"])).days < DAYS:
+            new[n] = prev; continue
+        try:
+            new[n] = {"at": today.isoformat(), "items": search(word, key)}
+            print(n, f"{len(new[n]['items'])}권", flush=True)
+        except Exception as e:
+            print(n, "요청 실패, 다음에 다시 시도:", e, flush=True); bad += 1
+            if prev: new[n] = prev
+    if new != old:
+        json.dump(new, open(OUT, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    print(f"키워드 {len(words)}개, 실패 {bad}개")
+
+if __name__ == "__main__":
+    main()

@@ -1,7 +1,7 @@
 /* 구글 로그인과 가족 기록 (Firebase Authentication + Firestore).
    members/{이메일}: 등록된 가족(전체 목록은 관리자만 봄) · requests/{이메일}: 등록 요청
    state/shelf: 보유 · books/{책 번호}/posts: 독후 정리·대화
-   library/{책 번호}: 가족이 등록한 책 · removed/{책 번호}: 목록에서 삭제한 책 · readers/{이메일}: 개인 독서 목록(본인이 공개해야 다른 가족이 봄, 관리자는 항상) · coverq/{책 번호}: 표지를 찾아야 하는 책
+   library/{책 번호}: 가족이 등록한 책 · removed/{책 번호}: 목록에서 삭제한 책 · readers/{이메일}: 개인 독서 목록(본인이 공개해야 다른 가족이 봄, 관리자는 항상) · coverq/{책 번호}: 표지를 찾아야 하는 책 · keywords/{번호}: 추천받을 키워드(가족 공용)
    (state/plan 과 shelf.status 는 예전 3년 일정의 기록이라 쓰지 않는다)
    누가 무엇을 할 수 있는지는 firestore.rules 가 정한다. */
 import { config, googleClientId } from "./firebase-config.js";
@@ -147,6 +147,10 @@ export async function removeBook(n, title) {
   await setDoc(ref("removed", String(n)), { title, by: S.email, at: serverTimestamp() });
   if (S.library[n]) deleteDoc(ref("coverq", String(n))).catch(e => console.error(e)); // 삭제한 책의 제목은 공개된 곳에 남기지 않는다
 }
+// 추천받을 키워드. 번호 = 넣은 시각(밀리초). scripts/fetch_keywords.py 가 읽어서 연관된 책을 찾는다
+export const watchKeywords = (cb, fail) => onSnapshot(collection(db, "keywords"), s => cb(s.docs.map(d => ({ id: d.id, word: d.data().word }))), fail);
+export async function addKeyword(word) { const n = String(Date.now()); await setDoc(ref("keywords", n), { word }); return n; }
+export const removeKeyword = n => deleteDoc(ref("keywords", n));
 export const restoreBook = n => deleteDoc(ref("removed", String(n)));
 // st: want(읽고 싶어요) · reading(읽는 중) · done(다 읽음) · ""(목록에서 빼기)
 // 캘린더에 넣은 일정이 남아 있으면(keep) 일정을 지울 수 있게 기록은 두고 목록에서만 뺀다. 목표일은 읽는 중일 때만 둔다
