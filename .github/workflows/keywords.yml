@@ -14,10 +14,15 @@ jobs:
         run: |
           cat > /tmp/p.py <<'P'
           import json,os,urllib.parse,urllib.request
+          def get(u):
+              for i in range(4):
+                  try: return json.load(urllib.request.urlopen(urllib.request.Request(u,headers={"Authorization":"KakaoAK "+os.environ["KAKAO_REST_KEY"].strip()}),timeout=8))
+                  except Exception as e: print("retry",i,e,flush=True)
           for w in ["디자인","우정","인공지능","고흐","심리학"]:
               for extra in [{}, {"target":"title"}]:
                   u="https://dapi.kakao.com/v3/search/book?"+urllib.parse.urlencode({"query":w,"size":50,**extra})
-                  d=json.load(urllib.request.urlopen(urllib.request.Request(u,headers={"Authorization":"KakaoAK "+os.environ["KAKAO_REST_KEY"].strip()}),timeout=20))
+                  d=get(u)
+                  if not d: continue
                   print("==",w,extra,d["meta"])
                   for b in d["documents"][:22]:
                       print("|".join([b["title"],",".join(b["authors"][:2]),b["publisher"],b["datetime"][:4],b["status"],str(b["price"]),"T" if w in b["title"] else "-","C%d"%b["contents"].count(w),"img" if b["thumbnail"] else "noimg"]))
