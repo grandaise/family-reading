@@ -431,7 +431,7 @@
       ${b.why ? `<div class="meta why">${esc(b.why)}</div>` : ""}<div class="bactions"><a class="btn sm" href="${esc(addUrl({ ...b, ...extra }))}">이 책 등록하기</a></div></div></div>`;
     const draw = () => {
       if (!box.isConnected) return;
-      const cur = (words || []).find(w => w.id === pickWord); if (words && !cur) pickWord = "";
+      const cur = (words || []).find(w => w.id === pickWord); // 막 넣은 키워드는 목록에 늦게 올 수 있다
       form.hidden = blocked;
       $kws.innerHTML = `<span class="kw ${cur ? "" : "on"}"><button type="button" data-kw="" aria-pressed="${!cur}">매주 추천</button></span>` + (words || []).map(w =>
         `<span class="kw ${w === cur ? "on" : ""}"><button type="button" data-kw="${esc(w.id)}" aria-pressed="${w === cur}">${esc(w.word)}</button><button type="button" class="x" data-kwdel="${esc(w.id)}" aria-label="키워드 ${esc(w.word)} 삭제">×</button></span>`).join("");
