@@ -12,7 +12,7 @@ OUT = os.path.join(ROOT, "data", "keyword-books.json")
 KEEP, ENOUGH, PAGES, DAYS, MAX_WORDS = 20, 8, 3, 7, 30
 
 EXAM = re.compile(r"문제집|기본서|수험|기출|자격증|공무원|계리직|독학사|독학학위|검정고시|검정시험|능력시험|모의고사|수능|내신|학습지|워크북|총정리|핵심요약|\d급|임용|실기|봉투|시대에듀|에듀윌|교육방송교재|과년도|기사\s?시리즈|건축기사|문제풀이|수행평가|학생부|핸드북")
-NOT_BOOK = re.compile(r"달력|플래너|Planner|다이어리|매거진|월간|계간|\d+호|부동산|재개발|재건축|포토샵|일러스트레이터|프리미어|이펙트|엑셀|도록")
+NOT_BOOK = re.compile(r"달력|플래너|Planner|다이어리|매거진|월간|계간|\d+호|부동산|재개발|재건축|포토샵|일러스트레이터|프리미어|이펙트|엑셀|AutoCAD|도록|20\d\d\.\d\d|호$|시공|기술사|기능사|법규|적산|설비")
 KIDS = re.compile(r"어린이|주니어|키즈|유아|아동|초등|세이펜|그림책|아울북|색칠|스티커|동화|위인|탐구 보고서|Why\?|실험왕|체리북스|프린세스|대작전")
 ADULT = re.compile(r"19세|19금|성인용|관능|에로")
 REPRINT = re.compile(r"초판본|표지\s*디자인")  # 옛 표지를 되살린 판본은 '디자인' 같은 키워드에 잘못 걸린다
@@ -28,12 +28,12 @@ def get(url, headers=None):
 
 def plain(t):
     """'(양장본 HardCover)', '(20판)' 같은 꼬리말을 뗀 제목. 긴 제목은 카카오가 '(양장본...' 처럼 잘라서 준다."""
-    return re.sub(r"\s*[(\[][^)\]]*(?:[)\]]|$)\s*", " ", t).strip() or t.strip()
+    return re.sub(r"(\s*[(\[][^)\]]*(?:[)\]]|$))+$", "", t).strip() or t.strip()
 
 def norm(t):
     """판본만 다른 같은 책을 하나로 본다: 괄호와 부제, 권 번호를 뗀다."""
-    t = plain(t).split(":")[0]
-    return re.sub(r"[^가-힣A-Za-z0-9]", "", re.sub(r"\s+\d+$", "", t.strip())).lower()
+    t = re.sub(r"[(\[][^)\]]*(?:[)\]]|$)", " ", t).split(":")[0]
+    return squash(re.sub(r"\s+\d+$", "", t.strip()))
 
 def squash(t):
     return re.sub(r"[^가-힣A-Za-z0-9]", "", t).lower()
@@ -45,7 +45,7 @@ def pick(docs, word, seen, authors):
         text = f"{title} {d.get('publisher') or ''}"
         if d.get("status") != "정상판매" or not d.get("thumbnail") or (d.get("price") or 0) < 5000: continue
         if EXAM.search(text) or KIDS.search(text) or ADULT.search(text) or NOT_BOOK.search(text) or REPRINT.search(title): continue
-        if any(int(y) < datetime.date.today().year - 2 for y in re.findall(r"[(\[](20\d\d)", title)): continue  # 해마다 새로 나오는 책의 지난 판
+        if any(int(y) < datetime.date.today().year - 2 for y in re.findall(r"(?:^|[(\[])(20\d\d)", title)): continue  # 해마다 새로 나오는 책의 지난 판
         key, first = norm(title), (d.get("authors") or [""])[0]
         if not key or key in seen or (first and authors.get(first, 0) >= 2): continue  # 한 사람 책으로 채워지지 않게
         seen.add(key); authors[first] = authors.get(first, 0) + 1
