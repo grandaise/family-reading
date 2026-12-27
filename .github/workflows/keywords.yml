@@ -1,0 +1,25 @@
+name: 키워드 추천 책 찾기
+on:
+  push:
+    branches: [claude/project-thread-ay9m4v]
+permissions:
+  contents: read
+jobs:
+  keywords:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 카카오 검색 결과 살펴보기
+        env:
+          KAKAO_REST_KEY: ${{ secrets.KAKAO_REST_KEY }}
+        run: |
+          cat > /tmp/p.py <<'P'
+          import json,os,urllib.parse,urllib.request
+          for w in ["디자인","우정","인공지능","고흐","심리학"]:
+              for extra in [{}, {"target":"title"}]:
+                  u="https://dapi.kakao.com/v3/search/book?"+urllib.parse.urlencode({"query":w,"size":50,**extra})
+                  d=json.load(urllib.request.urlopen(urllib.request.Request(u,headers={"Authorization":"KakaoAK "+os.environ["KAKAO_REST_KEY"].strip()}),timeout=20))
+                  print("==",w,extra,d["meta"])
+                  for b in d["documents"][:22]:
+                      print("|".join([b["title"],",".join(b["authors"][:2]),b["publisher"],b["datetime"][:4],b["status"],str(b["price"]),"T" if w in b["title"] else "-","C%d"%b["contents"].count(w),"img" if b["thumbnail"] else "noimg"]))
+          P
+          python3 /tmp/p.py
