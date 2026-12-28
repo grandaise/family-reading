@@ -407,12 +407,65 @@
     };
     if (!old) drawCandidates();
   }
-  let candidates = null;
-  async function drawCandidates() { // 매주 자동으로 올라오는 추천 후보 (GitHub 이슈 라벨 "후보")
-    try { candidates ||= (await fetchIssues("후보")).map(toBook); } catch (e) { return; }
-    const box = document.getElementById("cand"), have = new Set(raw.map(b => norm(b.title))), list = candidates.filter(b => !have.has(norm(b.title))).slice(0, 12);
-    if (!box || !list.length) return;
-    box.innerHTML = `<h2>이런 책은 어때요?</h2><p class="muted">매주 새로 찾아 두는 추천 후보예요. 고르면 위 칸이 채워져요.</p><div class="grid">${list.map(b => `<div class="card"><h3>${esc(b.title)}</h3><div class="meta">${metaOf(b)}${b.pages ? ` · ${b.pages}쪽` : ""}</div><div class="meta">${esc(b.memo.replace(/\s*출처:.*$/s, ""))}</div><div class="bactions"><a class="btn sm" href="${esc(addUrl(b))}">이 책 등록하기</a></div></div>`).join("")}</div>`;
+  // ---------- 이런 책은 어때요: 매주 추천 후보(GitHub 이슈 라벨 "후보") + 가족이 넣은 키워드와 연관된 책 ----------
+  const MAX_WORDS = 20;
+  let candidates = null, found = {}, pickWord = ""; // found = Actions가 카카오에서 찾은 책(data/keyword-books.json), pickWord = 보고 있는 키워드 번호
+  const loadBest = async () => { if (!bestData) { const r = await fetch("data/bestsellers.json", { cache: "no-cache" }); if (!r.ok) throw new Error("베스트셀러 목록 없음"); bestData = await r.json(); } };
+  function relatedTo({ id, word }) { // 새 책과, 이미 목록에 있는 책으로 나눠서 돌려준다
+    const k = norm(word), has = (...t) => !!k && t.some(x => norm2(x).includes(k)), seen = new Set(), fresh = [];
+    const listed = raw.filter(b => has(b.title, b.author, b.field, b.memo.replace(/출처:.*$/s, "")));
+    const have = new Set(raw.map(b => norm(b.title)));
+    const add = (b, why) => { const t = norm(b.title); if (!t || have.has(t) || seen.has(t)) return; seen.add(t); fresh.push({ ...b, why }); };
+    (candidates || []).filter(b => has(b.title, b.author, b.field, b.memo.replace(/출처:.*$/s, ""))).forEach(b => add(b, b.memo.replace(/\s*출처:.*$/s, "")));
+    ((found[id] || {}).items || []).forEach(b => add(b, b.about));
+    Object.entries((bestData || {}).sources || {}).forEach(([src, ps]) => Object.values(ps).forEach(p => p.items.forEach(b => { if (has(b.title, b.author)) add(b, `${SRC_NAME[src]} 베스트셀러`); })));
+    return { fresh: fresh.slice(0, 18), listed };
+  }
+  function drawCandidates() {
+    const box = document.getElementById("cand"); let words = null, blocked = false;
+    box.innerHTML = `<h2>이런 책은 어때요?</h2>
+      <form class="kwform" id="kwf"><input name="word" maxlength="20" autocomplete="off" enterkeyhint="done" placeholder="키워드 넣기 (예: 디자인, 우정, 고흐)" aria-label="추천받을 키워드"><button class="btn primary">추가</button></form>
+      <div class="kws" id="kws" role="group" aria-label="추천 고르기"></div><div id="kwout"></div>`;
+    const form = document.getElementById("kwf"), $kws = document.getElementById("kws"), $out = document.getElementById("kwout");
+    const card = (b, extra) => `<div class="card withcover">${thumb({ cats: [], ...b })}<div class="cbody"><h3>${esc(b.title)}</h3><div class="meta">${[esc(b.author), esc(b.publisher || b.field), b.pages ? `${b.pages}쪽` : ""].filter(Boolean).join(" · ")}</div>
+      ${b.why ? `<div class="meta why">${esc(b.why)}</div>` : ""}<div class="bactions"><a class="btn sm" href="${esc(addUrl({ ...b, ...extra }))}">이 책 등록하기</a></div></div></div>`;
+    const draw = () => {
+      if (!box.isConnected) return;
+      const cur = (words || []).find(w => w.id === pickWord); // 막 넣은 키워드는 목록에 늦게 올 수 있다
+      form.hidden = blocked;
+      $kws.innerHTML = `<span class="kw ${cur ? "" : "on"}"><button type="button" data-kw="" aria-pressed="${!cur}">매주 추천</button></span>` + (words || []).map(w =>
+        `<span class="kw ${w === cur ? "on" : ""}"><button type="button" data-kw="${esc(w.id)}" aria-pressed="${w === cur}">${esc(w.word)}</button><button type="button" class="x" data-kwdel="${esc(w.id)}" aria-label="키워드 ${esc(w.word)} 삭제">×</button></span>`).join("");
+      if (cur) {
+        const { fresh, listed } = relatedTo(cur), wait = !found[cur.id];
+        $out.innerHTML = `<p class="muted">${wait ? "지금 있는 자료에서 먼저 골랐어요. 더 많은 책은 몇 시간 안에 자동으로 찾아 넣어요." : "일주일마다 새로 찾아요. 고르면 위 칸이 채워져요."}</p>
+          ${fresh.length ? `<div class="grid">${fresh.map(b => card(b, { memo: b.memo || `키워드 '${cur.word}' 추천` })).join("")}</div>` : wait ? "" : `<p class="note">새로 추천할 책을 찾지 못했어요. 조금 더 넓은 키워드로 바꿔보세요.</p>`}
+          ${listed.length ? `<h3 class="kwh">우리 목록에 이미 있는 연관 책</h3><div class="chips">${listed.slice(0, 12).map(b => `<a class="btn sm" href="#/book/${b.n}">${esc(b.title)}</a>`).join("")}</div>` : ""}`;
+      } else {
+        const have = new Set(raw.map(b => norm(b.title))), list = (candidates || []).filter(b => !have.has(norm(b.title))).slice(0, 12);
+        $out.innerHTML = `${blocked ? `<p class="notice">${me.admin ? "Firebase에 새 보안 규칙을 게시하면 키워드로 추천받을 수 있어요." : "키워드 추천을 준비하고 있어요."}</p>` : ""}
+          <p class="muted">${candidates && !list.length ? "이번 주 추천 후보를 모두 등록했어요." : "매주 새로 찾아 두는 추천 후보예요. 고르면 위 칸이 채워져요."}</p><div class="grid">${list.map(b => card({ ...b, why: b.memo.replace(/\s*출처:.*$/s, "") }, { memo: b.memo })).join("")}</div>`;
+      }
+    };
+    $kws.onclick = e => {
+      const pick = e.target.closest("[data-kw]"), del = e.target.closest("[data-kwdel]");
+      if (pick) { pickWord = pick.dataset.kw; draw(); $kws.querySelector(`[data-kw="${pickWord}"]`).focus(); }
+      if (del) { const w = words.find(x => x.id === del.dataset.kwdel); if (confirm(`키워드 '${w.word}'을(를) 삭제할까요? 가족 모두의 화면에서 없어져요.`)) fam.removeKeyword(w.id).then(() => toast("키워드를 삭제했어요."), failed); }
+    };
+    form.onsubmit = e => {
+      e.preventDefault(); const inp = form.elements.word, word = inp.value.trim().replace(/\s+/g, " ");
+      if (!words || !norm(word)) return inp.focus();
+      const same = words.find(w => norm(w.word) === norm(word));
+      if (same) { pickWord = same.id; inp.value = ""; toast("이미 있는 키워드예요."); return draw(); }
+      if (words.length >= MAX_WORDS) return toast(`키워드는 ${MAX_WORDS}개까지 넣을 수 있어요. 안 보는 키워드를 지워주세요.`);
+      inp.value = "";
+      fam.addKeyword(word).then(id => { pickWord = id; draw(); toast("키워드를 넣었어요."); }, err => { inp.value = word; failed(err); });
+    };
+    postStop = fam.watchKeywords(list => { words = list.sort((a, b) => a.id - b.id); draw(); }, e => { console.error(e); words = []; blocked = true; draw(); });
+    draw();
+    const get = (p, use) => p.then(use).catch(e => console.error(e)).then(draw);
+    if (!candidates) get(fetchIssues("후보"), l => { candidates = l.map(toBook); });
+    get(loadBest(), () => { });
+    get(fetch("data/keyword-books.json", { cache: "no-cache" }).then(r => r.ok ? r.json() : {}), v => { found = v; });
   }
 
   const F = { q: "", cat: "", level: "", size: "", mine: "", own: "", by: "" };
@@ -463,10 +516,11 @@
   try { Object.assign(BS, JSON.parse(localStorage.getItem(BS_KEY) || "{}")); } catch (e) {}
   const SRC_NAME = { yes24: "YES24", aladin: "알라딘" }, PERIOD_NAME = { daily: "일간", weekly: "주간", monthly: "월간" };
   const norm = t => (t || "").replace(/\s*[(\[].*?[)\]]\s*/g, "").replace(/[^가-힣A-Za-z0-9]/g, "").toLowerCase();
+  const norm2 = t => (t || "").replace(/[^가-힣A-Za-z0-9]/g, "").toLowerCase(); // 괄호 안까지 찾을 때
   async function viewBest() {
     if (!bestData) {
       $app.innerHTML = `<p class="muted">베스트셀러 불러오는 중…</p>`;
-      try { const r = await fetch("data/bestsellers.json", { cache: "no-cache" }); if (!r.ok) throw 0; bestData = await r.json(); }
+      try { await loadBest(); }
       catch (e) { $app.innerHTML = `<p class="notice">베스트셀러 목록이 아직 준비되지 않았어요. 잠시 뒤 다시 열어주세요.</p>`; return; }
       if (!location.hash.startsWith("#/best")) return;
     }
@@ -622,6 +676,7 @@
     <p>내 독서의 <b>구글 캘린더 연결</b>을 누르면 목표일이 내 구글 캘린더에 들어가고, 일주일 전 아침 9시에 캘린더 앱이 알려줘요(일주일이 안 남았으면 하루 전). 여기서 목표일을 바꾸면 캘린더도 바뀌어요. 캘린더에서 날짜를 바꿨으면 <b>캘린더에서 바꾼 날짜 가져오기</b>를 누르세요. 휴대폰에서는 구글 캘린더 앱의 알림이 켜져 있어야 해요.</p>
     <h2>책 등록 · 수정 · 삭제</h2><ul>
       <li><b>등록:</b> 등록된 가족은 누구나 오른쪽 위 <a href="#/add">+ 새 책</a>에서 할 수 있어요. 베스트셀러 탭의 <b>+ 목록에 추가</b>를 누르면 칸이 채워져요.</li>
+      <li><b>키워드 추천:</b> <a href="#/add">+ 새 책</a> 아래 <b>이런 책은 어때요?</b>에 키워드를 넣으면 연관된 책을 골라 줘요. 가족이 함께 쓰는 목록이라 누구나 넣고 × 로 지울 수 있어요. 키워드는 공개된 곳에 저장되니 이름 같은 개인 정보는 넣지 마세요.</li>
       <li><b>수정:</b> 등록한 사람만 책 화면의 <b>책 정보 수정</b>에서 고칠 수 있어요. 표지도 여기서 바꿔요. 표지를 비워 두면 한두 시간 안에 자동으로 찾아 넣어요. 처음 목록의 책은 아빠가 고쳐요.</li>
       <li><b>삭제:</b> 내가 등록한 책은 내가, 다른 사람이 등록한 책은 아빠가 지울 수 있어요. 전체 목록 맨 아래 <b>삭제한 책</b>에서 되돌릴 수 있어요.</li></ul>
     <p class="muted">바꾼 내용은 가족 모두의 화면에 바로 반영돼요.</p></div>`;

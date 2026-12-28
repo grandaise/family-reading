@@ -1,0 +1,32 @@
+name: 키워드 추천 책 찾기
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "8,23,38,53 * * * *"   # 15분마다 (GitHub 사정에 따라 몇 시간씩 늦기도 함). 새 키워드가 없으면 바로 끝난다
+  push:
+    branches: [main]
+    paths: ["scripts/fetch_keywords.py", ".github/workflows/keywords.yml"]
+permissions:
+  contents: write
+concurrency:
+  group: keywords
+  cancel-in-progress: false
+jobs:
+  keywords:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: 키워드와 연관된 책 찾기
+        env:
+          KAKAO_REST_KEY: ${{ secrets.KAKAO_REST_KEY }}
+        run: python3 scripts/fetch_keywords.py
+      - name: 바뀐 내용 저장
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/keyword-books.json
+          if git diff --cached --quiet; then echo "변경 없음"; exit 0; fi
+          git commit -m "키워드 추천 책 갱신"
+          for i in 1 2 3; do git pull --rebase -q origin main && git push && exit 0; sleep 5; done
+          exit 1

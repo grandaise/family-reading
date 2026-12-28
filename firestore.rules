@@ -78,6 +78,13 @@ service cloud.firestore {
         && short(request.resource.data.title, 200) && short(request.resource.data.author, 200) && short(request.resource.data.publisher, 100);
       allow delete: if family();
     }
+    // 추천받을 키워드 (가족 공용). GitHub Actions가 로그인 없이 읽으므로 키워드만 두고, 누가 넣었는지는 적지 않는다.
+    match /keywords/{n} {
+      allow read: if true;
+      allow create: if family() && n.matches('1[0-9]{12}') && request.resource.data.keys().hasOnly(['word'])
+        && short(request.resource.data.word, 20) && request.resource.data.word.size() > 0;
+      allow delete: if family();
+    }
     // 개인 독서 목록. 문서 이름 = 구글 이메일. 본인만 바꾸고, 본인이 share를 켰을 때 다른 가족이 본다. 관리자는 항상 볼 수만 있다.
     match /readers/{email} {
       allow read: if family() && (email == me() || admin() || resource.data.get('share', false) == true);
