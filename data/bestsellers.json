@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-29 05:45",
+ "updated": "2026-12-29 13:12",
  "sources": {
   "yes24": {
    "daily": {
@@ -685,19 +685,19 @@
      },
      {
       "rank": 3,
-      "title": "흔한남매 24",
-      "author": "흔한남매, 백난도, 유난희",
-      "publisher": "미래엔아이세움",
-      "cover": "https://image.aladin.co.kr/product/40895/43/cover200/k702132970_1.jpg",
-      "url": "https://www.aladin.co.kr/shop/wproduct.aspx?ItemId=408954322"
-     },
-     {
-      "rank": 4,
       "title": "핑거스미스 (알라딘 리커버 특별판)",
       "author": "세라 워터스, 최용준",
       "publisher": "열린책들",
       "cover": "https://image.aladin.co.kr/product/40823/28/cover200/8932926077_1.jpg",
       "url": "https://www.aladin.co.kr/shop/wproduct.aspx?ItemId=408232896"
+     },
+     {
+      "rank": 4,
+      "title": "흔한남매 24",
+      "author": "흔한남매, 백난도, 유난희",
+      "publisher": "미래엔아이세움",
+      "cover": "https://image.aladin.co.kr/product/40895/43/cover200/k702132970_1.jpg",
+      "url": "https://www.aladin.co.kr/shop/wproduct.aspx?ItemId=408954322"
      },
      {
       "rank": 5,
@@ -773,14 +773,6 @@
      },
      {
       "rank": 14,
-      "title": "데미안",
-      "author": "헤르만 헤세, 전영애",
-      "publisher": "민음사",
-      "cover": "https://image.aladin.co.kr/product/26/0/cover200/s452139198_1.jpg",
-      "url": "https://www.aladin.co.kr/shop/wproduct.aspx?ItemId=260084"
-     },
-     {
-      "rank": 15,
       "title": "처음 읽는 삼국지 6",
       "author": "이문열, 한현동, 윤종문",
       "publisher": "미래엔아이세움",
@@ -788,31 +780,7 @@
       "url": "https://www.aladin.co.kr/shop/wproduct.aspx?ItemId=409837558"
      },
      {
-      "rank": 16,
-      "title": "마음의 어휘력",
-      "author": "조아란, 권희, 이정윤",
-      "publisher": "페이지2(page2)",
-      "cover": "https://image.aladin.co.kr/product/40014/38/cover200/k842130135_1.jpg",
-      "url": "https://www.aladin.co.kr/shop/wproduct.aspx?ItemId=400143853"
-     },
-     {
-      "rank": 17,
-      "title": "옥스브리지의 철학 수업",
-      "author": "고요엘",
-      "publisher": "상상스퀘어",
-      "cover": "https://image.aladin.co.kr/product/40056/14/cover200/k712130844_1.jpg",
-      "url": "https://www.aladin.co.kr/shop/wproduct.aspx?ItemId=400561491"
-     },
-     {
-      "rank": 18,
-      "title": "멜로우TV 팀 나빠 추리 탐정단 2",
-      "author": "멜로우TV, 김정욱, 팀 나빠(나사 빠진 친구들)",
-      "publisher": "주니어김영사",
-      "cover": "https://image.aladin.co.kr/product/40963/57/cover200/k632132670_1.jpg",
-      "url": "https://www.aladin.co.kr/shop/wproduct.aspx?ItemId=409635767"
-     },
-     {
-      "rank": 19,
+      "rank": 15,
       "title": "소심한 사자들에게 니체가",
       "author": "진은영",
       "publisher": "창비",
@@ -820,12 +788,44 @@
       "url": "https://www.aladin.co.kr/shop/wproduct.aspx?ItemId=409135344"
      },
      {
-      "rank": 20,
+      "rank": 16,
+      "title": "데미안",
+      "author": "헤르만 헤세, 전영애",
+      "publisher": "민음사",
+      "cover": "https://image.aladin.co.kr/product/26/0/cover200/s452139198_1.jpg",
+      "url": "https://www.aladin.co.kr/shop/wproduct.aspx?ItemId=260084"
+     },
+     {
+      "rank": 17,
+      "title": "마음의 어휘력",
+      "author": "조아란, 권희, 이정윤",
+      "publisher": "페이지2(page2)",
+      "cover": "https://image.aladin.co.kr/product/40014/38/cover200/k842130135_1.jpg",
+      "url": "https://www.aladin.co.kr/shop/wproduct.aspx?ItemId=400143853"
+     },
+     {
+      "rank": 18,
+      "title": "옥스브리지의 철학 수업",
+      "author": "고요엘",
+      "publisher": "상상스퀘어",
+      "cover": "https://image.aladin.co.kr/product/40056/14/cover200/k712130844_1.jpg",
+      "url": "https://www.aladin.co.kr/shop/wproduct.aspx?ItemId=400561491"
+     },
+     {
+      "rank": 19,
       "title": "세네카, 오늘을 빼앗기고 있는 당신에게",
       "author": "루키우스 안나이우스 세네카, 하와이 대저택",
       "publisher": "논픽션",
       "cover": "https://image.aladin.co.kr/product/39640/49/cover200/k872130175_1.jpg",
       "url": "https://www.aladin.co.kr/shop/wproduct.aspx?ItemId=396404956"
+     },
+     {
+      "rank": 20,
+      "title": "고슴도치 딜레마",
+      "author": "아르투어 쇼펜하우어, 어나니머스",
+      "publisher": "RISE(떠오름)",
+      "cover": "https://image.aladin.co.kr/product/40900/29/cover200/k402132078_1.jpg",
+      "url": "https://www.aladin.co.kr/shop/wproduct.aspx?ItemId=409002995"
      }
     ]
    },
