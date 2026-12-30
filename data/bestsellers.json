@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-30 02:53",
+ "updated": "2026-12-30 11:41",
  "sources": {
   "yes24": {
    "daily": {
@@ -515,7 +515,7 @@
       "title": "명탐정 코난 109 (특장판)",
       "author": "아오야마 고쇼",
       "publisher": "서울미디어코믹스(서울문화사)",
-      "cover": "https://image.aladin.co.kr/product/41129/44/cover150/k962132997_1.jpg",
+      "cover": "https://image.aladin.co.kr/product/41129/44/cover200/k962132997_1.jpg",
       "url": "https://www.aladin.co.kr/shop/wproduct.aspx?ItemId=411294496"
      },
      {
@@ -693,19 +693,19 @@
      },
      {
       "rank": 4,
-      "title": "흔한남매 24",
-      "author": "흔한남매, 백난도, 유난희",
-      "publisher": "미래엔아이세움",
-      "cover": "https://image.aladin.co.kr/product/40895/43/cover200/k702132970_1.jpg",
-      "url": "https://www.aladin.co.kr/shop/wproduct.aspx?ItemId=408954322"
-     },
-     {
-      "rank": 5,
       "title": "가호",
       "author": "무라카미 하루키, 홍은주",
       "publisher": "문학동네",
       "cover": "https://image.aladin.co.kr/product/40321/63/cover200/k242131684_3.jpg",
       "url": "https://www.aladin.co.kr/shop/wproduct.aspx?ItemId=403216369"
+     },
+     {
+      "rank": 5,
+      "title": "흔한남매 24",
+      "author": "흔한남매, 백난도, 유난희",
+      "publisher": "미래엔아이세움",
+      "cover": "https://image.aladin.co.kr/product/40895/43/cover200/k702132970_1.jpg",
+      "url": "https://www.aladin.co.kr/shop/wproduct.aspx?ItemId=408954322"
      },
      {
       "rank": 6,
@@ -717,14 +717,6 @@
      },
      {
       "rank": 7,
-      "title": "공부의 종말",
-      "author": "로랑 알렉상드르, 올리비에 바보, 조민영",
-      "publisher": "부키",
-      "cover": "https://image.aladin.co.kr/product/40599/66/cover200/k172131838_1.jpg",
-      "url": "https://www.aladin.co.kr/shop/wproduct.aspx?ItemId=405996682"
-     },
-     {
-      "rank": 8,
       "title": "2027 큰별쌤 최태성의 한국사능력검정시험 심화(1, 2, 3급) 개념서 (상)",
       "author": "최태성",
       "publisher": "비상교육",
@@ -732,20 +724,28 @@
       "url": "https://www.aladin.co.kr/shop/wproduct.aspx?ItemId=407570075"
      },
      {
-      "rank": 9,
-      "title": "브람스를 좋아하세요...",
-      "author": "프랑수아즈 사강, 김남주",
-      "publisher": "민음사",
-      "cover": "https://image.aladin.co.kr/product/215/66/cover200/s252137206_1.jpg",
-      "url": "https://www.aladin.co.kr/shop/wproduct.aspx?ItemId=2156605"
+      "rank": 8,
+      "title": "공부의 종말",
+      "author": "로랑 알렉상드르, 올리비에 바보, 조민영",
+      "publisher": "부키",
+      "cover": "https://image.aladin.co.kr/product/40599/66/cover200/k172131838_1.jpg",
+      "url": "https://www.aladin.co.kr/shop/wproduct.aspx?ItemId=405996682"
      },
      {
-      "rank": 10,
+      "rank": 9,
       "title": "2027 큰별쌤 최태성의 한국사능력검정시험 심화(1, 2, 3급) 개념서 (하)",
       "author": "최태성",
       "publisher": "비상교육",
       "cover": "https://image.aladin.co.kr/product/40757/2/cover200/k782131452_1.jpg",
       "url": "https://www.aladin.co.kr/shop/wproduct.aspx?ItemId=407570222"
+     },
+     {
+      "rank": 10,
+      "title": "브람스를 좋아하세요...",
+      "author": "프랑수아즈 사강, 김남주",
+      "publisher": "민음사",
+      "cover": "https://image.aladin.co.kr/product/215/66/cover200/s252137206_1.jpg",
+      "url": "https://www.aladin.co.kr/shop/wproduct.aspx?ItemId=2156605"
      },
      {
       "rank": 11,
@@ -765,19 +765,19 @@
      },
      {
       "rank": 13,
-      "title": "수족관",
-      "author": "유래혁",
-      "publisher": "포스터샵",
-      "cover": "https://image.aladin.co.kr/product/33081/18/cover200/k582937507_1.jpg",
-      "url": "https://www.aladin.co.kr/shop/wproduct.aspx?ItemId=330811810"
-     },
-     {
-      "rank": 14,
       "title": "처음 읽는 삼국지 6",
       "author": "이문열, 한현동, 윤종문",
       "publisher": "미래엔아이세움",
       "cover": "https://image.aladin.co.kr/product/40983/75/cover200/k862132889_1.jpg",
       "url": "https://www.aladin.co.kr/shop/wproduct.aspx?ItemId=409837558"
+     },
+     {
+      "rank": 14,
+      "title": "수족관",
+      "author": "유래혁",
+      "publisher": "포스터샵",
+      "cover": "https://image.aladin.co.kr/product/33081/18/cover200/k582937507_1.jpg",
+      "url": "https://www.aladin.co.kr/shop/wproduct.aspx?ItemId=330811810"
      },
      {
       "rank": 15,
@@ -813,19 +813,19 @@
      },
      {
       "rank": 19,
-      "title": "세네카, 오늘을 빼앗기고 있는 당신에게",
-      "author": "루키우스 안나이우스 세네카, 하와이 대저택",
-      "publisher": "논픽션",
-      "cover": "https://image.aladin.co.kr/product/39640/49/cover200/k872130175_1.jpg",
-      "url": "https://www.aladin.co.kr/shop/wproduct.aspx?ItemId=396404956"
-     },
-     {
-      "rank": 20,
       "title": "고슴도치 딜레마",
       "author": "아르투어 쇼펜하우어, 어나니머스",
       "publisher": "RISE(떠오름)",
       "cover": "https://image.aladin.co.kr/product/40900/29/cover200/k402132078_1.jpg",
       "url": "https://www.aladin.co.kr/shop/wproduct.aspx?ItemId=409002995"
+     },
+     {
+      "rank": 20,
+      "title": "세네카, 오늘을 빼앗기고 있는 당신에게",
+      "author": "루키우스 안나이우스 세네카, 하와이 대저택",
+      "publisher": "논픽션",
+      "cover": "https://image.aladin.co.kr/product/39640/49/cover200/k872130175_1.jpg",
+      "url": "https://www.aladin.co.kr/shop/wproduct.aspx?ItemId=396404956"
      }
     ]
    },
